@@ -247,8 +247,8 @@ export default function TravellersScreen({ route, navigation }: Props) {
         onSubmitEditing={sendInvite}
         error={emailError}
       />
+      {notice ? <Text style={[styles.notice, styles.inviteNotice]} accessibilityLiveRegion="polite">{notice}</Text> : null}
       <Button label={t('travellers.sendInvite')} onPress={sendInvite} icon={Send} variant="secondary" loading={sending} />
-      {notice ? <Text style={styles.notice} accessibilityLiveRegion="polite">{notice}</Text> : null}
 
       {!isOwner ? (
         <Button label={t('travellers.leave')} onPress={leave} variant="text" style={styles.leave} />
@@ -310,6 +310,8 @@ const styles = StyleSheet.create({
   code: { ...type.display, color: color.ink, letterSpacing: 2, marginVertical: space.xs },
   cardButton: { marginTop: space.md },
   notice: { ...type.body, color: color.successInk, marginTop: space.sm },
+  // Between field and button: below the button it falls off screen once the keyboard closes.
+  inviteNotice: { marginTop: 0, marginBottom: space.md },
   leave: { marginTop: space.xl },
   iconButton: {
     width: layout.minTouchTarget,
