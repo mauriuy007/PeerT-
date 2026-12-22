@@ -10,6 +10,7 @@ import TripDetailScreen from '../components/trips/TripDetailScreen';
 import AddDestinationScreen from '../components/trips/AddDestinationScreen';
 import TravellersScreen from '../components/trips/TravellersScreen';
 import JoinTripScreen from '../components/trips/JoinTripScreen';
+import VerifyEmailScreen from '../components/account/VerifyEmailScreen';
 import RecommendationsScreen from '../components/ai/RecommendationsScreen';
 import SupportScreen from '../components/ai/SupportScreen';
 import { useAuth } from '../context/SessionContext';
@@ -90,6 +91,7 @@ export default function MainNavigator() {
       />
       <Stack.Screen name="Travellers" component={TravellersScreen} options={{ title: t('travellers.headerTitle') }} />
       <Stack.Screen name="JoinTrip" component={JoinTripScreen} options={{ title: t('join.headerTitle') }} />
+      <Stack.Screen name="VerifyEmail" component={VerifyEmailScreen} options={{ title: t('verifyEmail.headerTitle') }} />
       <Stack.Screen
         name="Recommendations"
         component={RecommendationsScreen}

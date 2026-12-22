@@ -3,10 +3,10 @@ import { Alert, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-n
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { Calendar, ChevronRight, KeyRound, Luggage, Plus, Users } from 'lucide-react-native';
+import { Calendar, ChevronRight, KeyRound, Luggage, MailWarning, Plus, Users } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
-import { invitesApi, MyInvite, tripsApi, Trip } from '../../services/api';
+import { ApiError, invitesApi, MyInvite, tripsApi, Trip } from '../../services/api';
 import { formatDateRange } from '../../i18n/format';
 import Screen from '../ui/Screen';
 import Button from '../ui/Button';
@@ -21,6 +21,7 @@ export default function HomeScreen({ navigation }: Props) {
   const { token } = useSession();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [invites, setInvites] = useState<MyInvite[]>([]);
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [busyInvite, setBusyInvite] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -31,12 +32,18 @@ export default function HomeScreen({ navigation }: Props) {
     setError('');
     try {
       // Invites are a bonus on this screen: if they fail, still show the trips.
+      // Until the email is verified the backend withholds them (EMAIL_NOT_VERIFIED).
+      let unverified = false;
       const [tripList, inviteList] = await Promise.all([
         tripsApi.list(token),
-        invitesApi.mine(token).catch(() => [] as MyInvite[]),
+        invitesApi.mine(token).catch((e) => {
+          unverified = e instanceof ApiError && e.code === 'EMAIL_NOT_VERIFIED';
+          return [] as MyInvite[];
+        }),
       ]);
       setTrips(tripList);
       setInvites(inviteList);
+      setNeedsVerification(unverified);
     } catch (e: any) {
       setError(e.message ?? t('home.loadError'));
     } finally {
@@ -117,6 +124,26 @@ export default function HomeScreen({ navigation }: Props) {
     </View>
   ) : null;
 
+  const verifyCard = needsVerification ? (
+    <Card style={styles.verifyCard}>
+      <View style={styles.verifyRow}>
+        <MailWarning color={color.accentInk} size={layout.iconSize} strokeWidth={layout.iconStroke} />
+        <View style={styles.cardText}>
+          <Text style={styles.cardTitle}>{t('home.verifyTitle')}</Text>
+          <Text style={styles.metaText}>{t('home.verifySubtitle')}</Text>
+        </View>
+      </View>
+      <Button
+        label={t('home.verifyAction')}
+        onPress={() => navigation.navigate('VerifyEmail')}
+        variant="secondary"
+        style={styles.verifyButton}
+      />
+    </Card>
+  ) : null;
+
+  const listHeader = verifyCard || invitesBlock ? <>{verifyCard}{invitesBlock}</> : null;
+
   const joinButton = <Button label={t('home.joinWithCode')} onPress={goJoin} icon={KeyRound} variant="text" />;
 
   let body: React.ReactNode;
@@ -127,7 +154,7 @@ export default function HomeScreen({ navigation }: Props) {
   } else if (trips.length === 0) {
     body = (
       <>
-        {invitesBlock ? <View style={styles.listContent}>{invitesBlock}</View> : null}
+        {listHeader ? <View style={styles.listContent}>{listHeader}</View> : null}
         <EmptyState
           icon={Luggage}
           title={t('home.emptyTitle')}
@@ -148,7 +175,7 @@ export default function HomeScreen({ navigation }: Props) {
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.primary} />}
-        ListHeaderComponent={invitesBlock}
+        ListHeaderComponent={listHeader}
         ListFooterComponent={(
           <View style={styles.footer}>
             <Button label={t('home.newTrip')} onPress={goCreate} icon={Plus} variant="ghost" />
@@ -211,5 +238,8 @@ const styles = StyleSheet.create({
   sectionTitle: { ...type.h2, color: color.ink, marginBottom: space.sm },
   inviteCard: { borderColor: color.primary, backgroundColor: color.primaryTint },
   inviteFrom: { ...type.caption, color: color.ink2, marginBottom: space.xxs },
+  verifyCard: { borderColor: color.accentInk, backgroundColor: color.accentTint, marginBottom: space.lg },
+  verifyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  verifyButton: { marginTop: space.md },
   inviteActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.xs, marginTop: space.md },
 });

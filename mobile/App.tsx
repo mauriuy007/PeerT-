@@ -79,14 +79,27 @@ function AppShell() {
     if (status !== 'signedIn') setNavReady(false);
   }, [status]);
 
+  // Right after sign-up, open email verification (its code was just emailed).
+  // A pending join link wins: Home keeps offering verification afterwards.
+  const [verifyAfterSignUp, setVerifyAfterSignUp] = useState(false);
+
   useEffect(() => {
-    if (!pendingJoinCode || !navReady || status !== 'signedIn' || !navigationRef.isReady()) return;
-    navigationRef.navigate('JoinTrip', { code: pendingJoinCode });
-    setPendingJoinCode(null);
-  }, [pendingJoinCode, navReady, status]);
+    if (!navReady || status !== 'signedIn' || !navigationRef.isReady()) return;
+    if (pendingJoinCode) {
+      navigationRef.navigate('JoinTrip', { code: pendingJoinCode });
+      setPendingJoinCode(null);
+      setVerifyAfterSignUp(false);
+    } else if (verifyAfterSignUp) {
+      navigationRef.navigate('VerifyEmail', { sent: true });
+      setVerifyAfterSignUp(false);
+    }
+  }, [pendingJoinCode, verifyAfterSignUp, navReady, status]);
 
   const handleAuthenticated = useCallback(
-    (token: string) => signIn(token),
+    async (token: string, _user: unknown, opts?: { justRegistered?: boolean }) => {
+      if (opts?.justRegistered) setVerifyAfterSignUp(true);
+      await signIn(token);
+    },
     [signIn],
   );
 
