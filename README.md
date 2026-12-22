@@ -126,11 +126,9 @@ All endpoints except `/api/auth/*` require a `Bearer` token in the `Authorizatio
 ### Users
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/users` | List all users |
-| `GET` | `/api/users/:id` | Get user by ID |
-| `POST` | `/api/users` | Create a user |
-| `PUT` | `/api/users/:id` | Update a user |
-| `DELETE` | `/api/users/:id` | Delete a user |
+| `GET` | `/api/users/me` | Get your own account (`:id` must be your own id) |
+| `PUT` | `/api/users/me` | Update your own name / last name / email |
+| `DELETE` | `/api/users/me` | Delete your own account |
 
 ### Trips
 | Method | Endpoint | Description |

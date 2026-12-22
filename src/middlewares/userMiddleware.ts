@@ -1,14 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
-import { createUserSchema, updateUserSchema } from '../validators/userValidator';
+import { updateUserSchema } from '../validators/userValidator';
 
-export function validateCreateUser(req: Request, res: Response, next: NextFunction) {
-  const { error } = createUserSchema.validate(req.body, { abortEarly: false });
-  if (error) {
-    res.status(400).json({ errors: error.details.map((d) => d.message) });
-    return;
-  }
-  next();
-}
 
 export function validateUpdateUser(req: Request, res: Response, next: NextFunction) {
   const { error } = updateUserSchema.validate(req.body, { abortEarly: false });
@@ -16,5 +8,20 @@ export function validateUpdateUser(req: Request, res: Response, next: NextFuncti
     res.status(400).json({ errors: error.details.map((d) => d.message) });
     return;
   }
+  next();
+}
+
+/**
+ * Account routes act on the caller's own account only. `/me` resolves to the
+ * authenticated user; a numeric `:id` must match it, otherwise 403.
+ */
+export function resolveSelf(req: Request, res: Response, next: NextFunction) {
+  const self = req.user!.id;
+  const param = req.params.id;
+  if (param !== undefined && param !== 'me' && Number(param) !== self) {
+    res.status(403).json({ error: 'You can only access your own account' });
+    return;
+  }
+  req.params.id = String(self);
   next();
 }
