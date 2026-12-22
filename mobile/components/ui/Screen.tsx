@@ -30,5 +30,12 @@ export default function Screen({ children, edges = ['bottom', 'left', 'right'], 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.surface },
   flex: { flex: 1 },
-  formContent: { paddingHorizontal: layout.screenPaddingH, paddingTop: space.sm, paddingBottom: space.xxxl },
+  formContent: {
+    width: '100%',
+    maxWidth: layout.maxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: layout.screenPaddingH,
+    paddingTop: space.lg,
+    paddingBottom: space.xxxl,
+  },
 });

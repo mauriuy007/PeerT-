@@ -5,10 +5,11 @@ import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from '
 import { useTranslation } from 'react-i18next';
 import LoginForm from './LoginForm';
 import RegisterForm from './RegisterForm';
-import PilotBadge from '../PilotBadge';
-import SunsetGradient from '../ui/SunsetGradient';
+import Pilot from '../pilot/Pilot';
 import { AuthResponse } from '../../services/api';
-import { color, elevation, layout, motion, radius, space, type } from '../../theme/tokens';
+import { color, layout, motion, space, type } from '../../theme/tokens';
+
+const PILOT_SIZE = 132;
 
 type AuthView = 'login' | 'register';
 
@@ -42,13 +43,14 @@ export default function AuthScreen({ onAuthenticated }: Props) {
 
   return (
     <View style={styles.root}>
-      <SunsetGradient />
       <SafeAreaView style={styles.flex} edges={['top', 'left', 'right']}>
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.brand}>
-            <PilotBadge size={72} />
-            <Text style={styles.appName} accessibilityRole="header">{t('common.appName')}</Text>
-            <Text style={styles.tagline}>{t('common.tagline')}</Text>
+            <View style={styles.brandText}>
+              <Text style={styles.appName} accessibilityRole="header">{t('common.appName')}</Text>
+              <Text style={styles.tagline}>{t('common.tagline')}</Text>
+            </View>
+            <Pilot mood="greeting" size={PILOT_SIZE} />
           </View>
 
           <View style={styles.card}>
@@ -71,27 +73,28 @@ export default function AuthScreen({ onAuthenticated }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: color.gradientEnd },
+  root: { flex: 1, backgroundColor: color.signal },
   flex: { flex: 1 },
+  // The pilot stands on the edge of the form.
   brand: {
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingTop: space.xl,
-    paddingBottom: space.xl,
+    width: '100%',
+    maxWidth: layout.maxContentWidth,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    paddingHorizontal: layout.screenPaddingH,
+    paddingTop: space.xs,
   },
-  // Wordmark: Ink, weight 800, no tracking (spec §8). Ink on coral ≈ 4.3:1.
-  appName: { ...type.display, fontSize: 40, lineHeight: 48, color: color.ink, marginTop: space.xs },
-  tagline: { ...type.bodyStrong, color: color.onGradientMuted, marginTop: space.xxs },
-  card: {
-    flex: 1,
-    backgroundColor: color.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    ...elevation.raised,
-  },
+  brandText: { flex: 1, paddingBottom: space.lg },
+  appName: { ...type.wordmark, color: color.onSignal },
+  tagline: { ...type.body, color: color.onSignal },
+  card: { flex: 1, backgroundColor: color.surface },
   cardContent: {
-    paddingHorizontal: layout.screenPaddingH + space.xs,
-    paddingTop: space.xxl,
-    paddingBottom: space.xxxl + space.sm,
+    width: '100%',
+    maxWidth: layout.maxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: layout.screenPaddingH,
+    paddingTop: space.xl,
+    paddingBottom: space.xxxl,
   },
 });

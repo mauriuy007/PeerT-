@@ -77,7 +77,7 @@ export default function DateField({ label, value, onChange, onBlur, placeholder,
         <Text style={[styles.value, !value && styles.placeholder]}>
           {value ? formatDate(value, { weekday: 'short' }) : placeholder}
         </Text>
-        <Calendar color={color.ink2} size={layout.iconSize} strokeWidth={layout.iconStroke} />
+        <Calendar color={color.ink} size={layout.iconSize} strokeWidth={layout.iconStroke} />
       </Pressable>
       {open && Platform.OS === 'ios' ? (
         <DateTimePicker
@@ -87,7 +87,7 @@ export default function DateField({ label, value, onChange, onBlur, placeholder,
           timeZoneName="UTC"
           locale={currentLocaleTag()}
           minimumDate={min}
-          accentColor={color.primary}
+          accentColor={color.ink}
           themeVariant="light"
           onValueChange={(_event, date) => select(date)}
           onDismiss={() => setOpen(false)}

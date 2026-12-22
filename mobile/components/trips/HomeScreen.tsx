@@ -1,16 +1,18 @@
 import React, { useCallback, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { Calendar, ChevronRight, Luggage, Plus, Users } from 'lucide-react-native';
+import { Check, Plus } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
 import { tripsApi, Trip } from '../../services/api';
 import { formatDateRange } from '../../i18n/format';
 import Screen from '../ui/Screen';
 import Button from '../ui/Button';
-import Card from '../ui/Card';
+import BoardRow from '../ui/BoardRow';
+import TripBoard from './TripBoard';
+import { boardOrder, tripPhase } from './board';
 import { EmptyState, ErrorState, LoadingState } from '../ui/States';
 import { color, layout, space, type } from '../../theme/tokens';
 
@@ -59,68 +61,102 @@ export default function HomeScreen({ navigation }: Props) {
   } else if (trips.length === 0) {
     body = (
       <EmptyState
-        icon={Luggage}
         title={t('home.emptyTitle')}
         subtitle={t('home.emptySubtitle')}
         action={<Button label={t('home.createTrip')} onPress={goCreate} icon={Plus} />}
       />
     );
   } else {
+    const { ahead, past } = boardOrder(trips);
+    const [next, ...later] = ahead;
+    const open = (trip: Trip) => navigation.navigate('TripDetail', { tripId: trip.id });
+    const sections = [
+      { key: 'later', title: '', data: later },
+      { key: 'past', title: t('home.past'), data: past },
+    ].filter((section) => section.data.length > 0);
+
     body = (
-      <FlatList
-        data={trips}
+      <SectionList
+        sections={sections}
         keyExtractor={(item) => String(item.id)}
+        stickySectionHeadersEnabled={false}
         contentContainerStyle={styles.listContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.primary} />}
-        ListFooterComponent={<Button label={t('home.newTrip')} onPress={goCreate} icon={Plus} variant="ghost" />}
-        renderItem={({ item }) => {
-          const dates = formatDateRange(item.startDate, item.endDate);
-          const people = t('home.participantCount', { count: item.participants.length });
-          return (
-            <Card
-              onPress={() => navigation.navigate('TripDetail', { tripId: item.id })}
-              accessibilityLabel={`${item.name}, ${dates}, ${people}`}
-            >
-              <View style={styles.cardRow}>
-                <View style={styles.cardText}>
-                  <Text style={styles.cardTitle}>{item.name}</Text>
-                  <View style={styles.meta}>
-                    <Calendar color={color.ink2} size={18} strokeWidth={layout.iconStroke} />
-                    <Text style={styles.metaText}>{dates}</Text>
-                  </View>
-                  <View style={styles.meta}>
-                    <Users color={color.ink2} size={18} strokeWidth={layout.iconStroke} />
-                    <Text style={styles.metaText}>{people}</Text>
-                  </View>
-                </View>
-                <ChevronRight color={color.inkMuted} size={layout.iconSize} strokeWidth={layout.iconStroke} />
-              </View>
-            </Card>
-          );
-        }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.ink} />}
+        ListHeaderComponent={next ? (
+          <TripBoard trip={next} onPress={() => open(next)} />
+        ) : (
+          <View style={styles.header}>
+            <Text style={styles.title} accessibilityRole="header">{t('home.noUpcoming')}</Text>
+          </View>
+        )}
+        ListFooterComponent={
+          <View style={styles.footer}>
+            <Button label={t('home.newTrip')} onPress={goCreate} icon={Plus} />
+          </View>
+        }
+        renderSectionHeader={({ section }) => (
+          section.title
+            ? <Text style={styles.sectionTitle} accessibilityRole="header">{section.title}</Text>
+            : null
+        )}
+        renderItem={({ item }) => <TripRow trip={item} onPress={() => open(item)} />}
       />
     );
   }
 
+  return <Screen>{body}</Screen>;
+}
+
+function TripRow({ trip, onPress }: { trip: Trip; onPress: () => void }) {
+  const { t } = useTranslation();
+  const phase = tripPhase(trip);
+  const dates = formatDateRange(trip.startDate, trip.endDate);
+  const people = t('home.participantCount', { count: trip.participants.length });
+  const days = phase.kind === 'upcoming' ? phase.days : null;
+  const status = phase.kind === 'upcoming'
+    ? t('home.daysToGo', { count: phase.days })
+    : phase.kind === 'ongoing' ? t('home.ongoing') : '';
+
   return (
-    <Screen>
-      <View style={styles.header}>
-        <Text style={styles.title} accessibilityRole="header">{t('home.title')}</Text>
-        <Text style={styles.subtitle}>{t('home.subtitle')}</Text>
-      </View>
-      {body}
-    </Screen>
+    <BoardRow
+      onPress={onPress}
+      accessibilityLabel={[trip.name, status, dates, people].filter(Boolean).join(', ')}
+      lead={days !== null ? (
+        <>
+          <Text style={styles.days} numberOfLines={1} adjustsFontSizeToFit>{days}</Text>
+          <Text style={styles.daysUnit} numberOfLines={1} adjustsFontSizeToFit>{t('home.dayUnit', { count: days })}</Text>
+        </>
+      ) : <Check color={color.ink2} size={layout.iconSize} strokeWidth={layout.iconStroke} />}
+    >
+      <Text style={styles.rowTitle}>{trip.name}</Text>
+      {phase.kind === 'ongoing' ? <Text style={styles.ongoing}>{status}</Text> : null}
+      <Text style={styles.rowMeta}>{dates}</Text>
+      <Text style={styles.rowMeta}>{people}</Text>
+    </BoardRow>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: layout.screenPaddingH, paddingTop: space.md, paddingBottom: space.md },
-  title: { ...type.display, color: color.ink },
-  subtitle: { ...type.body, color: color.ink2, marginTop: space.xxs },
-  listContent: { paddingHorizontal: layout.screenPaddingH, paddingBottom: space.xl, gap: space.xxs },
-  cardRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  cardText: { flex: 1, gap: space.xs },
-  cardTitle: { ...type.h3, color: color.ink },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  metaText: { ...type.caption, color: color.ink2, flexShrink: 1 },
+  header: { backgroundColor: color.signal, paddingHorizontal: layout.screenPaddingH, paddingTop: space.xs, paddingBottom: space.xl },
+  title: { ...type.display, color: color.onSignal },
+  listContent: { paddingBottom: space.xl },
+  footer: {
+    width: '100%',
+    maxWidth: layout.maxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: layout.screenPaddingH,
+    paddingTop: space.lg,
+  },
+  sectionTitle: {
+    ...type.h2,
+    color: color.ink,
+    paddingHorizontal: layout.screenPaddingH,
+    paddingTop: space.xl,
+    paddingBottom: space.sm,
+  },
+  days: { ...type.count, color: color.ink },
+  daysUnit: { ...type.caption, color: color.ink2 },
+  rowTitle: { ...type.h3, color: color.ink },
+  ongoing: { ...type.bodyStrong, color: color.successInk },
+  rowMeta: { ...type.caption, color: color.ink2 },
 });

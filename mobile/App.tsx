@@ -60,7 +60,7 @@ function AppShell() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style={ready && status === 'signedIn' ? 'dark' : 'light'} />
+      <StatusBar style="dark" />
 
       {ready && status === 'signedOut' && (
         <Animated.View style={[StyleSheet.absoluteFill, authStyle]}>

@@ -106,7 +106,7 @@ export const authFormStyles = StyleSheet.create({
   subtitle: { ...type.body, color: color.ink2, marginBottom: space.xl },
   toggleRow: { alignItems: 'center', marginTop: space.lg, minHeight: 48, justifyContent: 'center' },
   toggleText: { ...type.body, color: color.ink2, textAlign: 'center' },
-  toggleLink: { ...type.bodyStrong, color: color.secondaryButton },
+  toggleLink: { ...type.bodyStrong, color: color.ink, textDecorationLine: 'underline' },
 });
 
 const styles = authFormStyles;

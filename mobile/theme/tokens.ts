@@ -1,125 +1,201 @@
 /**
- * "Warm Horizon" v1 design tokens.
+ * "Departures board" design tokens.
  *
- * Source of truth: Notion "🎨 Design System — Warm Horizon v1" (§2 palette,
- * §3 typography, §4 shape / elevation / spacing). Figma file
- * QFBy43S0K6o6oLzspnEgLg, page "01 · Design System", is the visual reference.
+ * The group has its own airport board: signal yellow for the trip that comes
+ * next, ink for actions, flat rows instead of cards, and B612 (the typeface
+ * drawn for Airbus cockpit displays).
  *
  * Components must read every colour, size, radius and spacing value from
  * here — no raw hex values or magic numbers in component styles.
+ *
+ * Contrast: text pairs are ≥ 4.5:1, control borders and focus ≥ 3:1. Signal
+ * yellow is a ground, never a text, icon or border colour on a light surface.
  */
-import { Platform, type TextStyle, type ViewStyle } from 'react-native';
+import type { TextStyle, ViewStyle } from 'react-native';
 
-export const color = {
-  // Brand
-  primary: '#FF6B4A', // Coral — primary buttons, key CTAs, progress fills
-  primaryPress: '#E8502F',
-  primaryTint: '#FFF0EC',
-  accent: '#FFC24B', // Sand — "You" tag, badges, highlights
-  accentTint: '#FFF6E3',
-  accentInk: '#8A6D1E', // text on accentTint ("3 of 5 voted")
+const light = {
+  // Signal: the next trip, highlights. Always carries `ink` on top.
+  signal: '#FFC400',
+  signalPress: '#E6B000',
+  onSignal: '#17181A',
 
-  // Secondary
-  secondary: '#00B8A9', // Teal — links, focus ring, ghost outline, info
-  secondaryButton: '#007D73', // filled teal buttons with white text (contrast)
-  secondaryTint: '#E5F7F5',
+  // Action: filled buttons
+  action: '#17181A',
+  actionPress: '#3A3D41',
+  onAction: '#FFC400',
+  disabled: '#DCDDD8',
+  onDisabled: '#55585C',
 
-  // Warm neutrals
-  ink: '#2B2320', // body text, headings, text on Coral
-  ink2: '#6B5E57', // secondary text, metadata
-  inkMuted: '#A89B93', // placeholders / hints only, never real content
-  surface: '#FFFDFB', // screen background
-  card: '#FFFFFF',
-  panel: '#FFF4EE', // sunk panels, input rest background, tracks
-  border: '#EFE4DC',
+  // Keyboard / pointer focus and control outlines
+  focus: '#17181A',
+  controlBorder: '#7C8085',
+
+  // Split-flap tiles
+  flap: '#17181A',
+  onFlap: '#FFC400',
+  flapSeam: '#000000',
+
+  // Brand aliases: a ground that carries `ink` text
+  primary: '#FFC400',
+  primaryPress: '#E6B000',
+  primaryTint: '#FFF1C2',
+  accent: '#FFC400', // "You" tag, badges, highlights
+  accentTint: '#FFF1C2',
+  accentInk: '#5C4600', // text on accentTint
+
+  // Quiet controls: links, ghost buttons
+  secondary: '#55585C',
+  secondaryButton: '#17181A',
+  secondaryTint: '#E6E6E1',
+
+  // Neutrals
+  ink: '#17181A', // body text, headings
+  ink2: '#55585C', // secondary text, metadata
+  inkMuted: '#666A6F', // placeholders / hints
+  surface: '#F5F5F2', // screen background
+  card: '#FFFFFF', // rows, inputs
+  panel: '#EAEAE5', // pressed rows, sunk panels
+  border: '#D5D6D2', // row dividers
   white: '#FFFFFF',
 
   // Semantic
-  errorTint: '#FDECEC', // background of form-level error banners
-  success: '#3DBE6E',
-  successTint: '#E7F7EE',
-  successInk: '#1E7B45',
-  warning: '#FFA424',
-  error: '#E5484D',
-  info: '#00B8A9',
-  closedTint: '#F0EBE7',
+  errorTint: '#FBE9E7',
+  success: '#0B6B3A',
+  successTint: '#E1F1E7',
+  successInk: '#0B6B3A',
+  warning: '#8A5A00',
+  error: '#B3261E',
+  info: '#17181A',
+  closedTint: '#E6E6E1',
 
-  // Splash "sunset horizon" gradient (peach → coral)
-  gradientStart: '#FFB37B',
-  gradientEnd: '#FF6B4A',
+  shadow: '#17181A',
+};
 
-  // Overlays on the sunset gradient
-  cloud: 'rgba(255,255,255,0.28)',
-  onGradientMuted: 'rgba(43,35,32,0.72)',
-  dot: 'rgba(255,255,255,0.85)',
+export type Palette = typeof light;
 
-  shadow: '#2B2320',
-} as const;
+/** Ready but not switched on yet: the app is locked to light in app.json. */
+const dark: Palette = {
+  signal: '#FFC400',
+  signalPress: '#E6B000',
+  onSignal: '#17181A',
+
+  action: '#FFC400',
+  actionPress: '#E6B000',
+  onAction: '#17181A',
+  disabled: '#34373B',
+  onDisabled: '#B3B6BA',
+
+  focus: '#FFC400',
+  controlBorder: '#74797F',
+
+  flap: '#000000',
+  onFlap: '#FFC400',
+  flapSeam: '#34373B',
+
+  primary: '#FFC400',
+  primaryPress: '#E6B000',
+  primaryTint: '#3A2F0A',
+  accent: '#FFC400',
+  accentTint: '#3A2F0A',
+  accentInk: '#FFD95C',
+
+  secondary: '#B3B6BA',
+  secondaryButton: '#F7F6F0',
+  secondaryTint: '#2A2D31',
+
+  ink: '#F7F6F0',
+  ink2: '#B3B6BA',
+  inkMuted: '#9A9EA3',
+  surface: '#101113',
+  card: '#1B1D20',
+  panel: '#26292D',
+  border: '#34373B',
+  white: '#FFFFFF',
+
+  errorTint: '#3A1D1B',
+  success: '#5FD08D',
+  successTint: '#16301F',
+  successInk: '#5FD08D',
+  warning: '#F2B84B',
+  error: '#FF8A80',
+  info: '#F7F6F0',
+  closedTint: '#2A2D31',
+
+  shadow: '#000000',
+};
+
+export const palettes = { light, dark } as const;
+
+export const color = palettes.light;
 
 /**
- * Mascot + logo palette (design spec §8: "recolour, don't redraw").
- * Cap crown teal, brim/frames ink, stripe coral, face sand, lenses coral tint.
+ * The PeerT pilot. Same in both themes: the ink outline separates him from
+ * any ground, including signal yellow.
  */
 export const mascot = {
-  face: color.accent,
-  faceLight: '#FFE0A3', // hands, cap badge
-  nose: '#F5A524',
-  mouth: '#8A4B1E',
-  cheek: '#FF8A70',
-  capCrown: color.secondary,
-  capBrim: color.ink,
-  capStripe: color.primary,
-  lensFrame: color.ink,
-  lens: '#FFB4A2',
-  uniform: color.secondary,
-  uniformShade: color.secondaryButton,
-  uniformButton: color.secondaryTint,
-  legs: color.ink,
-  shoes: '#1A1412',
-  // Plane
+  outline: '#17181A',
+  face: '#FFD58A', // sand
+  faceLight: '#FFE9BF', // hands
+  nose: '#F0A93C',
+  mouth: '#17181A',
+  cheek: '#F08A6C',
+  capCrown: '#0E7C80', // teal
+  capBrim: '#17181A',
+  capStripe: '#E5482D', // coral
+  capBadge: '#FFC400',
+  lensFrame: '#17181A',
+  lens: '#FFF3EE',
+  eye: '#17181A',
+  uniform: '#0E7C80',
+  uniformShade: '#0A5F63',
+  uniformButton: '#FFC400',
+  // Props
   planeBody: '#FFFFFF',
-  planeShade: '#F3E9E2',
-  planeWing: '#EADDD4',
-  planeWindow: '#FFD1C4',
-  planeStripe: color.secondary,
-  wheel: color.inkMuted,
-  wheelHub: color.ink2,
+  planeShade: '#DDDEDA',
+  planeWindow: '#BFE3E4',
+  planeStripe: '#E5482D',
+  suitcase: '#E5482D',
+  suitcaseLining: '#FFF3EE',
 } as const;
 
 /** Categorical ramp for vote-result bars; assign by option index, wraps after 6. */
 export const voteBarColors = [
-  '#FF6B4A', '#00B8A9', '#FFC24B', '#B25FA6', '#4C9BE8', '#7BC043',
+  '#FFC400', '#0E7C80', '#E5482D', '#6B4C9A', '#3C7DC4', '#5E9732',
 ] as const;
 
 export function voteBarColor(index: number): string {
   return voteBarColors[index % voteBarColors.length];
 }
 
-/** System stack for v1 (no font dependency). v2 plans Nunito or Rubik. */
-const fontFamily = Platform.select({ ios: 'System', default: undefined });
+/** Embedded at build time by the expo-font plugin (app.json). Ships 400 and 700 only. */
+const fontFamily = 'B612';
 
-function textStyle(fontSize: number, fontWeight: TextStyle['fontWeight'], lineHeight: number): TextStyle {
+function textStyle(fontSize: number, fontWeight: '400' | '700', lineHeight: number): TextStyle {
   return { fontFamily, fontSize, fontWeight, lineHeight: Math.round(fontSize * lineHeight) };
 }
 
-/** Type ramp. Floors: body ≥ 16, caption ≥ 14. No letter-spacing (tight tracking reads cold). */
+/** Type ramp. Floors: body ≥ 16, caption ≥ 14. */
 export const type = {
-  display: textStyle(30, '800', 1.25),
-  h2: textStyle(22, '700', 1.25),
+  flap: textStyle(60, '700', 1.2),
+  wordmark: textStyle(40, '700', 1.2),
+  display: textStyle(28, '700', 1.25),
+  count: textStyle(26, '700', 1.2),
+  h2: textStyle(20, '700', 1.3),
   h3: textStyle(18, '700', 1.3),
-  body: textStyle(16, '400', 1.4),
-  bodyStrong: textStyle(16, '600', 1.4),
-  label: textStyle(15, '600', 1.3),
-  caption: textStyle(14, '500', 1.35),
-  button: textStyle(17, '700', 1.2),
+  body: textStyle(16, '400', 1.45),
+  bodyStrong: textStyle(16, '700', 1.45),
+  label: textStyle(15, '700', 1.35),
+  caption: textStyle(14, '400', 1.4),
+  button: textStyle(16, '700', 1.25),
 } as const;
 
+/** Signage is square: one tight radius, plus pill for avatars and dots. */
 export const radius = {
-  xs: 8,
-  sm: 12,
-  md: 16, // buttons, inputs, small rows
-  lg: 20, // cards
-  xl: 28, // bottom sheets
+  xs: 2,
+  sm: 4,
+  md: 4,
+  lg: 4,
+  xl: 4,
   pill: 999,
 } as const;
 
@@ -141,33 +217,42 @@ export const layout = {
   minTouchTarget: 48,
   iconSize: 24,
   iconStroke: 2,
+  /** Left column of a board row: countdown or country code. */
+  leadWidth: 60,
+  /** Keeps rows and forms readable on tablets. */
+  maxContentWidth: 640,
 } as const;
 
-/** Card shadow: 0 4 16 rgba(43,35,32,0.06). */
+/** Nothing at rest casts a shadow; `raised` is for what floats (menus, sheets). */
 export const elevation = {
-  card: {
-    shadowColor: color.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    elevation: 3,
-  } satisfies ViewStyle,
+  card: {} satisfies ViewStyle,
   raised: {
     shadowColor: color.shadow,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.1,
-    shadowRadius: 24,
+    shadowOpacity: 0.16,
+    shadowRadius: 20,
     elevation: 8,
   } satisfies ViewStyle,
 } as const;
 
-/** Transition timings (ms), ease-out. */
+/** Outline drawn outside a focused control, so it reads on any fill. */
+export const focusRing = {
+  outlineColor: color.focus,
+  outlineStyle: 'solid',
+  outlineWidth: 2,
+  outlineOffset: 2,
+} as const satisfies ViewStyle;
+
+/** Transition timings (ms), ease-out. `flap` is one split-flap turn. */
 export const motion = {
+  flap: 70,
   fast: 180,
   base: 220,
   slow: 240,
 } as const;
 
-export const tokens = { color, mascot, voteBarColors, type, radius, space, layout, elevation, motion } as const;
+export const tokens = {
+  color, mascot, voteBarColors, type, radius, space, layout, elevation, focusRing, motion,
+} as const;
 export type Tokens = typeof tokens;
 export default tokens;

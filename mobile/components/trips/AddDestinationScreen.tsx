@@ -2,17 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { MapPin } from 'lucide-react-native';
+import { Plus } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
 import { ApiError, destinationsApi, Destination, PlaceSuggestion, tripsApi } from '../../services/api';
 import Screen from '../ui/Screen';
 import Button from '../ui/Button';
-import Card from '../ui/Card';
+import BoardRow from '../ui/BoardRow';
 import TextField from '../ui/TextField';
 import { FormError } from '../ui/States';
 import ManualDestinationForm from './ManualDestinationForm';
-import { color, layout, radius, space, type } from '../../theme/tokens';
+import { color, layout, space, type } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddDestination'>;
 
@@ -122,7 +122,6 @@ export default function AddDestinationScreen({ route, navigation }: Props) {
 
   return (
     <Screen form>
-      <Text style={styles.title} accessibilityRole="header">{t('addDestination.title')}</Text>
       <Text style={styles.subtitle}>
         {manual ? t('addDestination.subtitle') : t('addDestination.searchSubtitle')}
       </Text>
@@ -153,7 +152,7 @@ export default function AddDestinationScreen({ route, navigation }: Props) {
 
           {searching ? (
             <View style={styles.status} accessibilityLiveRegion="polite">
-              <ActivityIndicator color={color.primary} />
+              <ActivityIndicator color={color.ink} />
               <Text style={styles.statusText}>{t('addDestination.searching')}</Text>
             </View>
           ) : null}
@@ -167,22 +166,18 @@ export default function AddDestinationScreen({ route, navigation }: Props) {
           <FormError message={searchError || addError} />
 
           {results.map((place) => (
-            <Card
+            <BoardRow
               key={place.placeId}
               onPress={() => pick(place)}
               accessibilityLabel={t('addDestination.pickA11y', { place: place.formattedAddress })}
+              style={styles.result}
+              trailing={adding === place.placeId
+                ? <ActivityIndicator color={color.ink} />
+                : <Plus color={color.ink} size={layout.iconSize} strokeWidth={layout.iconStroke} />}
             >
-              <View style={styles.resultRow}>
-                <View style={styles.pinChip}>
-                  <MapPin color={color.primary} size={layout.iconSize} strokeWidth={layout.iconStroke} />
-                </View>
-                <View style={styles.resultText}>
-                  <Text style={styles.resultTitle}>{place.displayName}</Text>
-                  <Text style={styles.resultSubtitle}>{place.formattedAddress}</Text>
-                </View>
-                {adding === place.placeId ? <ActivityIndicator color={color.primary} /> : null}
-              </View>
-            </Card>
+              <Text style={styles.resultTitle}>{place.displayName}</Text>
+              <Text style={styles.resultSubtitle}>{place.formattedAddress}</Text>
+            </BoardRow>
           ))}
 
           <Button
@@ -200,20 +195,11 @@ export default function AddDestinationScreen({ route, navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  title: { ...type.display, color: color.ink, marginBottom: space.xxs },
   subtitle: { ...type.body, color: color.ink2, marginBottom: space.xl },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.md },
   statusText: { ...type.caption, color: color.ink2, marginBottom: space.md },
-  resultRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  pinChip: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: color.primaryTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  resultText: { flex: 1, gap: space.xxs },
+  // Edge to edge, past the form's side padding
+  result: { marginHorizontal: -layout.screenPaddingH },
   resultTitle: { ...type.h3, color: color.ink },
   resultSubtitle: { ...type.caption, color: color.ink2 },
   secondary: { marginTop: space.sm },
