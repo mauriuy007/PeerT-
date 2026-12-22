@@ -1,5 +1,7 @@
 import { registerRootComponent } from 'expo';
 
+import './i18n'; // initialise translations before the first render
+
 import App from './App';
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App);

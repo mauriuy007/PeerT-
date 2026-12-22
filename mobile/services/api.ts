@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import i18n from '../i18n';
 
 const BASE_URL =
   Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
@@ -26,17 +27,17 @@ async function request<T>(path: string, options: RequestInit, authed = false): P
       headers: { 'Content-Type': 'application/json', ...options.headers },
     });
   } catch {
-    throw new Error('No se pudo conectar con el servidor. Verifica tu conexión.');
+    throw new Error(i18n.t('errors.network'));
   }
   // Only authed calls treat 401 as "session over": on /api/auth/login a 401
   // just means wrong credentials and must surface as a form error.
   if (authed && res.status === 401) {
     onUnauthorized?.();
-    throw new Error('Tu sesión expiró. Inicia sesión de nuevo.');
+    throw new Error(i18n.t('errors.sessionExpired'));
   }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error ?? body.errors?.[0] ?? 'Error desconocido');
+  if (!res.ok) throw new Error(body.error ?? body.errors?.[0] ?? i18n.t('errors.unknown'));
   return body as T;
 }
 

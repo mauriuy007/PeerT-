@@ -1,6 +1,7 @@
 import React, {
   createContext, useCallback, useContext, useEffect, useMemo, useState,
 } from 'react';
+import i18n from '../i18n';
 import { setUnauthorizedHandler } from '../services/api';
 import {
   Session, clearToken, decodeSession, loadToken, saveToken,
@@ -36,7 +37,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback(async (token: string) => {
     const next = decodeSession(token);
-    if (!next) throw new Error('El servidor devolvió una sesión inválida.');
+    if (!next) throw new Error(i18n.t('errors.invalidSession'));
     try {
       await saveToken(token);
     } catch {
