@@ -3,10 +3,13 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { Plus, Sparkles, X } from 'lucide-react-native';
+import { Plus, Sparkles, Vote, X } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
-import { tripsApi, TripDetail, TripDestination } from '../../services/api';
+import { pollsApi, PollSummary, tripsApi, TripDetail, TripDestination } from '../../services/api';
+import { useTripChannel } from '../../hooks/useTripChannel';
+import PollRow from '../polls/PollRow';
+import { isUndecided } from '../polls/pollStatus';
 import Screen from '../ui/Screen';
 import Button from '../ui/Button';
 import BoardRow from '../ui/BoardRow';
@@ -26,14 +29,23 @@ export default function TripDetailScreen({ route, navigation }: Props) {
   const [trip, setTrip] = useState<TripDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [polls, setPolls] = useState<PollSummary[]>([]);
 
-  const loadTrip = useCallback(async () => {
-    setLoading(true);
+  const loadPolls = useCallback(async () => {
+    try {
+      setPolls(await pollsApi.list(token, tripId));
+    } catch {
+      // The trip still works without its decisions section; the next event or visit retries.
+    }
+  }, [token, tripId]);
+
+  const loadTrip = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     setError('');
     try {
       setTrip(await tripsApi.getById(token, tripId));
     } catch (e: any) {
-      setError(e.message ?? t('tripDetail.loadError'));
+      if (!quiet) setError(e.message ?? t('tripDetail.loadError'));
     } finally {
       setLoading(false);
     }
@@ -42,8 +54,17 @@ export default function TripDetailScreen({ route, navigation }: Props) {
   useFocusEffect(
     useCallback(() => {
       loadTrip();
-    }, [loadTrip]),
+      loadPolls();
+    }, [loadTrip, loadPolls]),
   );
+
+  useTripChannel(tripId, (event) => {
+    if (event.type === 'poll' || event.type === 'reconnected') loadPolls();
+    if (event.type === 'reconnected' || (event.type === 'trip' && event.event === 'members-changed')) loadTrip(true);
+    if ((event.type === 'unsubscribed' && event.reason === 'removed') || (event.type === 'trip' && event.event === 'deleted')) {
+      navigation.popToTop();
+    }
+  });
 
   const destinations: TripDestination[] = trip?.destinations ?? [];
   const isOwner = !!trip?.participants.some((p) => p.userId === userId && p.role === 'OWNER');
@@ -67,7 +88,7 @@ export default function TripDetailScreen({ route, navigation }: Props) {
 
   if (loading) return <Screen><LoadingState /></Screen>;
   if (error || !trip) {
-    return <Screen><ErrorState message={error || t('tripDetail.notFound')} onRetry={loadTrip} /></Screen>;
+    return <Screen><ErrorState message={error || t('tripDetail.notFound')} onRetry={() => loadTrip()} /></Screen>;
   }
 
   const goAdd = () => navigation.navigate('AddDestination', { tripId });
@@ -81,9 +102,44 @@ export default function TripDetailScreen({ route, navigation }: Props) {
     />
   );
 
+  // The vote in progress, or else the latest decision.
+  const currentPoll = polls.find((p) => isUndecided(p.status)) ?? polls[0];
+  const canStartPoll = destinations.length >= 2 && !polls.some((p) => isUndecided(p.status));
+
+  const decide = (
+    <View>
+      <View style={[styles.sectionHeader, gutter]}>
+        <Text style={styles.sectionTitle} accessibilityRole="header">{t('tripDetail.decideTitle')}</Text>
+      </View>
+      {currentPoll ? (
+        <PollRow poll={currentPoll} onPress={() => navigation.navigate('Poll', { tripId, pollId: currentPoll.id })} />
+      ) : null}
+      {canStartPoll || !currentPoll || polls.length > 1 ? (
+        <View style={[styles.decideActions, gutter]}>
+          {canStartPoll ? (
+            <Button
+              label={t('tripDetail.decideStart')}
+              onPress={() => navigation.navigate('CreatePoll', { tripId })}
+              icon={Vote}
+              variant="secondary"
+              accessibilityHint={t('tripDetail.decideStartHint')}
+            />
+          ) : null}
+          {!currentPoll && destinations.length < 2 ? (
+            <Text style={styles.sectionCount}>{t('tripDetail.decideHintNeedTwo')}</Text>
+          ) : null}
+          {polls.length > 1 || (polls.length === 1 && canStartPoll) ? (
+            <Button label={t('tripDetail.decideAll')} onPress={() => navigation.navigate('Decisions', { tripId })} variant="text" />
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+
   const header = (
     <View>
       <TripBoard trip={trip} onPressTravellers={() => navigation.navigate('Travellers', { tripId })} />
+      {decide}
 
       <View style={[styles.sectionHeader, gutter]}>
         <Text style={styles.sectionTitle} accessibilityRole="header">{t('tripDetail.destinations')}</Text>
@@ -177,6 +233,7 @@ const styles = StyleSheet.create({
   sectionTitle: { ...type.h2, color: color.ink },
   sectionCount: { ...type.caption, color: color.ink2 },
   actions: { gap: space.sm },
+  decideActions: { gap: space.xs, paddingTop: space.sm },
   listContent: { paddingBottom: space.xl },
   footer: {
     width: '100%',

@@ -16,6 +16,7 @@ import { confirm, notify } from '../ui/Dialog';
 import TextField from '../ui/TextField';
 import { ErrorState, LoadingState } from '../ui/States';
 import { emailLanguage } from '../../i18n';
+import { useTripChannel } from '../../hooks/useTripChannel';
 import { color, layout, radius, space, type } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Travellers'>;
@@ -63,6 +64,13 @@ export default function TravellersScreen({ route, navigation }: Props) {
       load();
     }, [load]),
   );
+
+  const { online } = useTripChannel(tripId, (event) => {
+    if (event.type === 'reconnected' || (event.type === 'trip' && event.event === 'members-changed')) load();
+    if ((event.type === 'unsubscribed' && event.reason === 'removed') || (event.type === 'trip' && event.event === 'deleted')) {
+      navigation.popToTop();
+    }
+  });
 
   if (loading) return <Screen><LoadingState /></Screen>;
   if (error || !trip) {
@@ -162,11 +170,13 @@ export default function TravellersScreen({ route, navigation }: Props) {
       {participants.map((p) => {
         const name = `${p.user.name} ${p.user.lastName}`.trim();
         const isMe = p.userId === userId;
+        const isOnline = online.includes(p.userId);
         const canRemove = isOwner && !isMe && p.role !== 'OWNER';
         return (
           <View key={p.id} style={styles.personRow}>
             <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <Text style={styles.avatarText}>{initials(p.user.name, p.user.lastName)}</Text>
+              {isOnline ? <View style={styles.onlineDot} /> : null}
             </View>
             {/* The label sits on the text, not the row, so the remove button stays reachable. */}
             <View
@@ -174,6 +184,7 @@ export default function TravellersScreen({ route, navigation }: Props) {
               accessible
               accessibilityLabel={[
                 name, isMe ? t('travellers.you') : null, p.role === 'OWNER' ? t('travellers.owner') : null,
+                isOnline && !isMe ? t('travellers.online') : null,
               ].filter(Boolean).join(', ')}
             >
               <Text style={styles.personName}>
@@ -295,6 +306,18 @@ const styles = StyleSheet.create({
   },
   pendingAvatar: { backgroundColor: color.panel, borderWidth: 1, borderColor: color.controlBorder, borderStyle: 'dashed' },
   avatarText: { ...type.h3, color: color.onFlap },
+  // Has the trip open right now
+  onlineDot: {
+    position: 'absolute',
+    right: -4,
+    bottom: -4,
+    width: 14,
+    height: 14,
+    borderRadius: radius.pill,
+    backgroundColor: color.success,
+    borderWidth: 2,
+    borderColor: color.surface,
+  },
   personText: { flex: 1, gap: space.xxs, alignItems: 'flex-start' },
   personName: { ...type.bodyStrong, color: color.ink },
   you: { ...type.body, color: color.ink2 },

@@ -5,6 +5,9 @@ import i18n from '../i18n';
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL
   ?? (Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000');
 
+/** Same host as the REST API: http(s) → ws(s). */
+export const REALTIME_URL = `${BASE_URL.replace(/^http/, 'ws').replace(/\/$/, '')}/api/ws`;
+
 // Browsers carry the session in an httpOnly cookie, which the backend only
 // accepts together with this header (see src/middlewares/webClient.ts).
 const isWeb = Platform.OS === 'web';
@@ -421,4 +424,100 @@ export const accountApi = {
       method: 'POST',
       body: JSON.stringify({ code }),
     }),
+};
+
+// ---------------------------------------------------------------------------
+// Polls: the group votes between the trip's destinations
+// ---------------------------------------------------------------------------
+
+/** OPEN = round 1 · RUNOFF = round 2, tied options only · TIED = the organiser picks · CLOSED = decided. */
+export type PollStatus = 'OPEN' | 'RUNOFF' | 'TIED' | 'CLOSED';
+export type PollDecision = 'GROUP' | 'ORGANIZER';
+
+export interface PollDestination {
+  id: number;
+  city: string;
+  country: string;
+  countryCode: string;
+}
+
+export interface PollOption {
+  id: number;
+  destination: PollDestination;
+  proposedBy: TripMember | null;
+  /** Still in the race: in the current round, or one of the organiser's choices when TIED. */
+  active: boolean;
+  /** Took part in the round whose results are shown. */
+  inRound: boolean;
+  /** Only when `resultsVisible`. */
+  votes?: number;
+  voters?: TripMember[];
+}
+
+export interface Poll {
+  id: number;
+  tripId: number;
+  title: string;
+  status: PollStatus;
+  round: number;
+  createdAt: string;
+  closedAt: string | null;
+  decidedBy: PollDecision | null;
+  createdBy: TripMember | null;
+  winningOptionId: number | null;
+  myVoteOptionId: number | null;
+  /** Results unlock once you vote in this round, or when voting is over. */
+  resultsVisible: boolean;
+  /** Whoever started it, or the trip organiser: may close or cancel it. */
+  canManage: boolean;
+  isOrganizer: boolean;
+  progress: { voted: number; total: number; voterIds: number[] };
+  options: PollOption[];
+}
+
+export interface PollSummary {
+  id: number;
+  title: string;
+  status: PollStatus;
+  round: number;
+  createdAt: string;
+  closedAt: string | null;
+  decidedBy: PollDecision | null;
+  optionCount: number;
+  winner: PollDestination | null;
+  progress: { voted: number; total: number };
+  iVoted: boolean;
+}
+
+export const pollsApi = {
+  list: (token: string, tripId: number) =>
+    authedRequest<PollSummary[]>(`/api/trips/${tripId}/polls`, token),
+
+  /** 409 POLL_ALREADY_OPEN (with `pollId` in the body) if the trip already has one going. */
+  create: (token: string, tripId: number, title: string, destinationIds: number[]) =>
+    authedRequest<Poll>(`/api/trips/${tripId}/polls`, token, {
+      method: 'POST',
+      body: JSON.stringify({ title, destinationIds }),
+    }),
+
+  get: (token: string, pollId: number) => authedRequest<Poll>(`/api/polls/${pollId}`, token),
+
+  /** `round` is the round on screen; a new one gives 409 POLL_ROUND_CHANGED. */
+  vote: (token: string, pollId: number, optionId: number, round: number) =>
+    authedRequest<Poll>(`/api/polls/${pollId}/vote`, token, {
+      method: 'POST',
+      body: JSON.stringify({ optionId, round }),
+    }),
+
+  close: (token: string, pollId: number) =>
+    authedRequest<Poll>(`/api/polls/${pollId}/close`, token, { method: 'POST' }),
+
+  decide: (token: string, pollId: number, optionId: number) =>
+    authedRequest<Poll>(`/api/polls/${pollId}/decide`, token, {
+      method: 'POST',
+      body: JSON.stringify({ optionId }),
+    }),
+
+  remove: (token: string, pollId: number) =>
+    authedRequest<void>(`/api/polls/${pollId}`, token, { method: 'DELETE' }),
 };

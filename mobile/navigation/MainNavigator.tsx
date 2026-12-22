@@ -10,6 +10,9 @@ import TripDetailScreen from '../components/trips/TripDetailScreen';
 import AddDestinationScreen from '../components/trips/AddDestinationScreen';
 import TravellersScreen from '../components/trips/TravellersScreen';
 import JoinTripScreen from '../components/trips/JoinTripScreen';
+import DecisionsScreen from '../components/polls/DecisionsScreen';
+import CreatePollScreen from '../components/polls/CreatePollScreen';
+import PollScreen from '../components/polls/PollScreen';
 import { confirm } from '../components/ui/Dialog';
 import VerifyEmailScreen from '../components/account/VerifyEmailScreen';
 import RecommendationsScreen from '../components/ai/RecommendationsScreen';
@@ -89,6 +92,9 @@ export default function MainNavigator() {
         options={{ title: t('addDestination.headerTitle') }}
       />
       <Stack.Screen name="Travellers" component={TravellersScreen} options={{ title: t('travellers.headerTitle') }} />
+      <Stack.Screen name="Decisions" component={DecisionsScreen} options={{ title: t('polls.decisionsTitle') }} />
+      <Stack.Screen name="CreatePoll" component={CreatePollScreen} options={{ title: t('polls.createTitle') }} />
+      <Stack.Screen name="Poll" component={PollScreen} options={{ title: t('polls.pollTitle') }} />
       <Stack.Screen name="JoinTrip" component={JoinTripScreen} options={{ title: t('join.headerTitle') }} />
       <Stack.Screen name="VerifyEmail" component={VerifyEmailScreen} options={{ title: t('verifyEmail.headerTitle') }} />
       <Stack.Screen
