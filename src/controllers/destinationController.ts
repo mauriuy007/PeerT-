@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { DestinationInUseError } from '../errors/conflict';
 import { DestinationNotFoundError } from '../errors/notFound';
 import * as destinationService from '../services/destinationService';
 import { ExternalServiceError } from '../errors/externalService';
@@ -56,17 +57,22 @@ export async function deleteDestination(req: Request, res: Response) {
       res.status(404).json({ error: error.message });
       return;
     }
+    if (error instanceof DestinationInUseError) {
+      res.status(409).json({ error: error.message });
+      return;
+    }
     res.status(500).json({ error: 'Internal server error' });
   }
 }
 
 export async function searchDestinations(req: Request, res: Response) {
   try {
-    const results = await destinationService.searchDestinations(req.query.query as string);
+    const { query, lang, sessionToken } = req.query as Record<string, string | undefined>;
+    const results = await destinationService.searchDestinations(query!.trim(), { languageCode: lang, sessionToken });
     res.json(results);
   } catch (error) {
     if (error instanceof ExternalServiceError) {
-      res.status(502).json({ error: error.message });
+      res.status(error.status).json({ error: error.message });
       return;
     }
     res.status(500).json({ error: 'Internal server error' });
@@ -75,11 +81,12 @@ export async function searchDestinations(req: Request, res: Response) {
 
 export async function getOrCreateFromPlace(req: Request, res: Response) {
   try {
-    const destination = await destinationService.getOrCreateFromPlace(req.body.placeId);
+    const { placeId, lang, sessionToken } = req.body;
+    const destination = await destinationService.getOrCreateFromPlace(placeId, { languageCode: lang, sessionToken });
     res.status(201).json(destination);
   } catch (error) {
     if (error instanceof ExternalServiceError) {
-      res.status(502).json({ error: error.message });
+      res.status(error.status).json({ error: error.message });
       return;
     }
     res.status(500).json({ error: 'Internal server error' });

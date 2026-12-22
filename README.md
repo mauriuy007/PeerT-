@@ -108,6 +108,7 @@ The API will be available at `http://localhost:3000`.
 | `JWT_SECRET` | Secret used to sign JWT tokens | `change_this_in_production` |
 | `JWT_EXPIRES_IN` | Token expiration time | `7d` |
 | `GOOGLE_PLACES_API_KEY` | Google Places API (New) + Time Zone API key, backend-only | _(empty until provisioned)_ |
+| `PLACES_MOCK` | `true` serves an offline city list instead of Google Places (dev/demo) | `false` |
 | `APPLE_CLIENT_IDS` | Comma-separated Apple bundle/Services IDs accepted as token audience; empty disables Apple sign-in | `com.example.peert` |
 | `GOOGLE_CLIENT_IDS` | Comma-separated Google OAuth client IDs accepted as token audience; empty disables Google sign-in | `123-abc.apps.googleusercontent.com` |
 
@@ -139,6 +140,9 @@ All endpoints except `/api/auth/*` require a `Bearer` token in the `Authorizatio
 | `PUT` | `/api/trips/:id` | Update a trip |
 | `DELETE` | `/api/trips/:id` | Delete a trip |
 | `POST` | `/api/trips/:id/participants` | Add participant to a trip |
+| `GET` | `/api/trips/:id/destinations` | Destinations proposed for the trip, with who proposed each (members) |
+| `POST` | `/api/trips/:id/destinations` | Propose a destination `{ destinationId }` (members) |
+| `DELETE` | `/api/trips/:id/destinations/:destinationId` | Withdraw a destination (whoever proposed it, or the owner) |
 
 ### Bookings
 | Method | Endpoint | Description |
@@ -170,6 +174,8 @@ All endpoints except `/api/auth/*` require a `Bearer` token in the `Authorizatio
 ### Destinations
 | Method | Endpoint | Description |
 |---|---|---|
+| `GET` | `/api/destinations/search?query=&lang=&sessionToken=` | City autocomplete via Google Places (60/min per user) |
+| `POST` | `/api/destinations/from-place` | Get or create a destination from a Places id `{ placeId, lang?, sessionToken? }` |
 | `GET` | `/api/destinations` | List all destinations |
 | `GET` | `/api/destinations/:id` | Get destination by ID |
 | `POST` | `/api/destinations` | Create a destination |

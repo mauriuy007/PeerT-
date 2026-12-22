@@ -9,6 +9,10 @@ export const createTripSchema = Joi.object({
   ownerId: Joi.number().integer().positive(),
 });
 
+export const addTripDestinationSchema = Joi.object({
+  destinationId: Joi.number().integer().positive().required(),
+});
+
 export const updateTripSchema = Joi.object({
   name: Joi.string().min(2),
   startDate: Joi.date().iso(),

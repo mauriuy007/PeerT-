@@ -33,3 +33,9 @@ export class DestinationNotFoundError extends Error {
     super('Destination not found');
   }
 }
+
+export class TripDestinationNotFoundError extends Error {
+  constructor() {
+    super('Destination is not part of this trip');
+  }
+}

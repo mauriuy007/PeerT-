@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import prisma from '../data/prismaClient';
-import { addParticipantSchema, createTripSchema, updateTripSchema } from '../validators/tripValidator';
+import { addParticipantSchema, addTripDestinationSchema, createTripSchema, updateTripSchema } from '../validators/tripValidator';
 
 export function validateCreateTrip(req: Request, res: Response, next: NextFunction) {
   const { error } = createTripSchema.validate(req.body, { abortEarly: false });
@@ -22,6 +22,15 @@ export function validateUpdateTrip(req: Request, res: Response, next: NextFuncti
 
 export function validateAddParticipant(req: Request, res: Response, next: NextFunction) {
   const { error } = addParticipantSchema.validate(req.body, { abortEarly: false });
+  if (error) {
+    res.status(400).json({ errors: error.details.map((d) => d.message) });
+    return;
+  }
+  next();
+}
+
+export function validateAddTripDestination(req: Request, res: Response, next: NextFunction) {
+  const { error } = addTripDestinationSchema.validate(req.body, { abortEarly: false });
   if (error) {
     res.status(400).json({ errors: error.details.map((d) => d.message) });
     return;

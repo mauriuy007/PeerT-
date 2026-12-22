@@ -8,14 +8,15 @@ datasource db {
 }
 
 model User {
-  id               Int               @id @default(autoincrement())
-  email            String            @unique
-  password         String
-  name             String
-  lastName         String
-  appleId          String?           @unique
-  googleId         String?           @unique
-  tripParticipants TripParticipant[]
+  id                Int               @id @default(autoincrement())
+  email             String            @unique
+  password          String
+  name              String
+  lastName          String
+  appleId           String?           @unique
+  googleId          String?           @unique
+  tripParticipants  TripParticipant[]
+  destinationsAdded TripDestination[]
 }
 
 model Trip {
@@ -28,6 +29,23 @@ model Trip {
   bookings       Booking[]
   expenses       Expense[]
   itineraryItems ItineraryItem[]
+  destinations   TripDestination[]
+}
+
+/// A destination proposed for a trip, and who proposed it. Candidates for the
+/// group vote (MVP: every participant adds destinations, then the group votes).
+model TripDestination {
+  id            Int         @id @default(autoincrement())
+  tripId        Int
+  destinationId Int
+  addedById     Int
+  addedAt       DateTime    @default(now())
+  trip          Trip        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  destination   Destination @relation(fields: [destinationId], references: [id])
+  addedBy       User        @relation(fields: [addedById], references: [id])
+
+  @@unique([tripId, destinationId])
+  @@index([tripId])
 }
 
 model TripParticipant {
@@ -107,7 +125,7 @@ model ItineraryItem {
 }
 
 model Destination {
-  id             Int             @id @default(autoincrement())
+  id             Int               @id @default(autoincrement())
   city           String
   country        String
   countryCode    String
@@ -116,6 +134,7 @@ model Destination {
   timezone       String
   description    String?
   imageUrl       String?
-  externalId     String?         @unique
+  externalId     String?           @unique
   itineraryItems ItineraryItem[]
+  trips          TripDestination[]
 }

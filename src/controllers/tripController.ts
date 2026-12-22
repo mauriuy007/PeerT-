@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
-import { UserAlreadyInTripError } from '../errors/conflict';
-import { TripNotFoundError } from '../errors/notFound';
+import { ForbiddenError } from '../errors/auth';
+import { DestinationAlreadyInTripError, UserAlreadyInTripError } from '../errors/conflict';
+import { DestinationNotFoundError, TripDestinationNotFoundError, TripNotFoundError } from '../errors/notFound';
 import * as tripService from '../services/tripService';
 
 export async function createTrip(req: Request, res: Response) {
@@ -82,6 +83,48 @@ export async function removeParticipant(req: Request, res: Response) {
     await tripService.removeParticipant(Number(req.params.id), Number(req.params.userId));
     res.status(204).send();
   } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+export async function listTripDestinations(req: Request, res: Response) {
+  try {
+    res.json(await tripService.listTripDestinations(Number(req.params.id)));
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+export async function addTripDestination(req: Request, res: Response) {
+  try {
+    const link = await tripService.addTripDestination(Number(req.params.id), req.body.destinationId, req.user!.id);
+    res.status(201).json(link);
+  } catch (error) {
+    if (error instanceof DestinationNotFoundError) {
+      res.status(404).json({ error: error.message });
+      return;
+    }
+    if (error instanceof DestinationAlreadyInTripError) {
+      res.status(409).json({ error: error.message });
+      return;
+    }
+    res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+export async function removeTripDestination(req: Request, res: Response) {
+  try {
+    await tripService.removeTripDestination(Number(req.params.id), Number(req.params.destinationId), req.user!.id);
+    res.status(204).send();
+  } catch (error) {
+    if (error instanceof TripDestinationNotFoundError) {
+      res.status(404).json({ error: error.message });
+      return;
+    }
+    if (error instanceof ForbiddenError) {
+      res.status(403).json({ error: 'Only whoever added this destination or the trip owner can remove it' });
+      return;
+    }
     res.status(500).json({ error: 'Internal server error' });
   }
 }

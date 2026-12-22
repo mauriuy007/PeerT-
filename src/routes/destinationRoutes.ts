@@ -6,11 +6,12 @@ import {
   validateSearchDestinations,
   validateUpdateDestination,
 } from '../middlewares/destinationMiddleware';
+import { placesRateLimit } from '../middlewares/placesRateLimit';
 
 const router = Router();
 
-router.get('/search', validateSearchDestinations, destinationController.searchDestinations);
-router.post('/from-place', validateFromPlace, destinationController.getOrCreateFromPlace);
+router.get('/search', placesRateLimit, validateSearchDestinations, destinationController.searchDestinations);
+router.post('/from-place', placesRateLimit, validateFromPlace, destinationController.getOrCreateFromPlace);
 
 router.post('/', validateCreateDestination, destinationController.createDestination);
 router.get('/', destinationController.getAllDestinations);
