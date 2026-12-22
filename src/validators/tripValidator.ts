@@ -13,6 +13,15 @@ export const addTripDestinationSchema = Joi.object({
   destinationId: Joi.number().integer().positive().required(),
 });
 
+export const createInviteSchema = Joi.object({
+  email: Joi.string().trim().email().max(254).required(),
+  lang: Joi.string().valid('es', 'en').default('es'),
+});
+
+export const joinTripSchema = Joi.object({
+  code: Joi.string().trim().min(4).max(40).required(),
+});
+
 export const updateTripSchema = Joi.object({
   name: Joi.string().min(2),
   startDate: Joi.date().iso(),

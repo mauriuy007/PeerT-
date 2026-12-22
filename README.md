@@ -109,6 +109,8 @@ The API will be available at `http://localhost:3000`.
 | `JWT_EXPIRES_IN` | Token expiration time | `7d` |
 | `GOOGLE_PLACES_API_KEY` | Google Places API (New) + Time Zone API key, backend-only | _(empty until provisioned)_ |
 | `PLACES_MOCK` | `true` serves an offline city list instead of Google Places (dev/demo) | `false` |
+| `RESEND_API_KEY` | Resend API key for invite emails; empty logs emails instead of sending | _(empty)_ |
+| `EMAIL_FROM` | Sender for invite emails (domain must be verified in Resend) | `PeerT <onboarding@resend.dev>` |
 | `APPLE_CLIENT_IDS` | Comma-separated Apple bundle/Services IDs accepted as token audience; empty disables Apple sign-in | `com.example.peert` |
 | `GOOGLE_CLIENT_IDS` | Comma-separated Google OAuth client IDs accepted as token audience; empty disables Google sign-in | `123-abc.apps.googleusercontent.com` |
 
@@ -139,10 +141,23 @@ All endpoints except `/api/auth/*` require a `Bearer` token in the `Authorizatio
 | `POST` | `/api/trips` | Create a trip |
 | `PUT` | `/api/trips/:id` | Update a trip |
 | `DELETE` | `/api/trips/:id` | Delete a trip |
-| `POST` | `/api/trips/:id/participants` | Add participant to a trip |
+| `POST` | `/api/trips/:id/participants` | _Deprecated_ — add a user by id (owner) |
+| `DELETE` | `/api/trips/:id/participants/:userId` | Owner removes a participant, or a member leaves (own id) |
+| `GET` | `/api/trips/:id/invites` | Pending email invites + the trip's join code (members) |
+| `POST` | `/api/trips/:id/invites` | Invite by email `{ email, lang? }` (members; 20/hour per user) |
+| `DELETE` | `/api/trips/:id/invites/:inviteId` | Revoke an invite (whoever sent it, or the owner) |
+| `POST` | `/api/trips/:id/invite-code/reset` | New join code; the old one stops working (owner) |
+| `POST` | `/api/trips/join` | Join with a code `{ code }` (10/min per user) |
 | `GET` | `/api/trips/:id/destinations` | Destinations proposed for the trip, with who proposed each (members) |
 | `POST` | `/api/trips/:id/destinations` | Propose a destination `{ destinationId }` (members) |
 | `DELETE` | `/api/trips/:id/destinations/:destinationId` | Withdraw a destination (whoever proposed it, or the owner) |
+
+### Invites (the caller's own)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/invites` | Pending invites addressed to my account email |
+| `POST` | `/api/invites/:inviteId/accept` | Join the trip |
+| `POST` | `/api/invites/:inviteId/decline` | Decline |
 
 ### Bookings
 | Method | Endpoint | Description |
