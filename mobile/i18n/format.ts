@@ -1,4 +1,4 @@
-import { currentLocaleTag } from './index';
+import i18n, { currentLocaleTag } from './index';
 
 /**
  * Locale-aware formatting via `Intl` (design spec §6, FR-I18N-2).
@@ -21,6 +21,13 @@ export function formatDate(iso: string, options: Intl.DateTimeFormatOptions = {}
     timeZone: 'UTC',
     ...options,
   }).format(d);
+}
+
+/** "15 Jan 2027 – 29 Jan 2027", or a single date when both fall on the same day. */
+export function formatDateRange(startIso: string, endIso: string): string {
+  const start = formatDate(startIso);
+  const end = formatDate(endIso);
+  return start === end ? start : i18n.t('common.dateRange', { start, end });
 }
 
 export function formatNumber(value: number, options: Intl.NumberFormatOptions = {}): string {

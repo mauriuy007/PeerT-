@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import {
-  View, Text, TextInput, TouchableOpacity,
-  ActivityIndicator, StyleSheet,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { authApi, AuthResponse } from '../../services/api';
+import Button from '../ui/Button';
+import TextField from '../ui/TextField';
+import { FormError } from '../ui/States';
+import { authFormStyles as styles, EMAIL_RE } from './LoginForm';
+import { space } from '../../theme/tokens';
 
 type RegisterFields = {
   name: string;
@@ -20,6 +23,7 @@ type Props = {
 };
 
 export default function RegisterForm({ onSuccess, onGoLogin }: Props) {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState('');
 
@@ -42,230 +46,139 @@ export default function RegisterForm({ onSuccess, onGoLogin }: Props) {
     }
   };
 
+  const nameRules = {
+    required: t('common.required'),
+    minLength: { value: 2, message: t('validation.minChars', { count: 2 }) },
+  };
+
   return (
     <View>
-      <Text style={styles.title}>Crear cuenta</Text>
-      <Text style={styles.subtitle}>Únete a PeerT gratis</Text>
+      <Text style={styles.title} accessibilityRole="header">{t('auth.register.title')}</Text>
+      <Text style={styles.subtitle}>{t('auth.register.subtitle')}</Text>
 
-      <View style={styles.row}>
-        <View style={[styles.field, { flex: 1 }]}>
-          <Text style={styles.label}>Nombre</Text>
-          <Controller
-            control={control}
-            name="name"
-            rules={{ required: 'Requerido', minLength: { value: 2, message: 'Mínimo 2' } }}
-            render={({ field: { onChange, onBlur, value } }) => (
-              <TextInput
-                style={[styles.input, errors.name && styles.inputError]}
-                placeholder="Ana"
-                placeholderTextColor="#94A3B8"
-                autoCapitalize="words"
-                onChangeText={onChange}
-                onBlur={onBlur}
-                value={value}
-              />
-            )}
+      {/* Stacked rather than side by side so long labels survive +40% expansion. */}
+      <Controller
+        control={control}
+        name="name"
+        rules={nameRules}
+        render={({ field: { onChange, onBlur, value } }) => (
+          <TextField
+            label={t('auth.register.firstName')}
+            placeholder={t('auth.register.firstNamePlaceholder')}
+            autoCapitalize="words"
+            autoComplete="given-name"
+            textContentType="givenName"
+            onChangeText={onChange}
+            onBlur={onBlur}
+            value={value}
+            error={errors.name?.message}
           />
-          {errors.name && <Text style={styles.fieldError}>{errors.name.message}</Text>}
-        </View>
-        <View style={[styles.field, { flex: 1 }]}>
-          <Text style={styles.label}>Apellido</Text>
-          <Controller
-            control={control}
-            name="lastName"
-            rules={{ required: 'Requerido', minLength: { value: 2, message: 'Mínimo 2' } }}
-            render={({ field: { onChange, onBlur, value } }) => (
-              <TextInput
-                style={[styles.input, errors.lastName && styles.inputError]}
-                placeholder="García"
-                placeholderTextColor="#94A3B8"
-                autoCapitalize="words"
-                onChangeText={onChange}
-                onBlur={onBlur}
-                value={value}
-              />
-            )}
+        )}
+      />
+
+      <Controller
+        control={control}
+        name="lastName"
+        rules={nameRules}
+        render={({ field: { onChange, onBlur, value } }) => (
+          <TextField
+            label={t('auth.register.lastName')}
+            placeholder={t('auth.register.lastNamePlaceholder')}
+            autoCapitalize="words"
+            autoComplete="family-name"
+            textContentType="familyName"
+            onChangeText={onChange}
+            onBlur={onBlur}
+            value={value}
+            error={errors.lastName?.message}
           />
-          {errors.lastName && <Text style={styles.fieldError}>{errors.lastName.message}</Text>}
-        </View>
+        )}
+      />
+
+      <Controller
+        control={control}
+        name="email"
+        rules={{
+          required: t('validation.emailRequired'),
+          pattern: { value: EMAIL_RE, message: t('validation.emailInvalid') },
+        }}
+        render={({ field: { onChange, onBlur, value } }) => (
+          <TextField
+            label={t('auth.register.email')}
+            placeholder={t('auth.login.emailPlaceholder')}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            textContentType="emailAddress"
+            onChangeText={onChange}
+            onBlur={onBlur}
+            value={value}
+            error={errors.email?.message}
+          />
+        )}
+      />
+
+      <Controller
+        control={control}
+        name="password"
+        rules={{
+          required: t('validation.passwordRequired'),
+          minLength: { value: 8, message: t('validation.passwordMin', { count: 8 }) },
+        }}
+        render={({ field: { onChange, onBlur, value } }) => (
+          <TextField
+            label={t('auth.register.password')}
+            placeholder="••••••••"
+            secureTextEntry
+            autoComplete="new-password"
+            textContentType="newPassword"
+            onChangeText={onChange}
+            onBlur={onBlur}
+            value={value}
+            error={errors.password?.message}
+          />
+        )}
+      />
+
+      <Controller
+        control={control}
+        name="confirmPassword"
+        rules={{
+          required: t('validation.confirmRequired'),
+          validate: (v) => v === password || t('validation.passwordsDontMatch'),
+        }}
+        render={({ field: { onChange, onBlur, value } }) => (
+          <TextField
+            label={t('auth.register.confirmPassword')}
+            placeholder="••••••••"
+            secureTextEntry
+            autoComplete="new-password"
+            textContentType="newPassword"
+            onChangeText={onChange}
+            onBlur={onBlur}
+            value={value}
+            error={errors.confirmPassword?.message}
+          />
+        )}
+      />
+
+      <FormError message={apiError} />
+
+      <View style={local.submit}>
+        <Button label={t('auth.register.submit')} onPress={handleSubmit(submit)} loading={loading} />
       </View>
 
-      <View style={styles.field}>
-        <Text style={styles.label}>Email</Text>
-        <Controller
-          control={control}
-          name="email"
-          rules={{
-            required: 'El email es requerido',
-            pattern: { value: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, message: 'Email inválido' },
-          }}
-          render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
-              style={[styles.input, errors.email && styles.inputError]}
-              placeholder="tu@email.com"
-              placeholderTextColor="#94A3B8"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              value={value}
-            />
-          )}
-        />
-        {errors.email && <Text style={styles.fieldError}>{errors.email.message}</Text>}
-      </View>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>Contraseña</Text>
-        <Controller
-          control={control}
-          name="password"
-          rules={{
-            required: 'La contraseña es requerida',
-            minLength: { value: 8, message: 'Mínimo 8 caracteres' },
-          }}
-          render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
-              style={[styles.input, errors.password && styles.inputError]}
-              placeholder="••••••••"
-              placeholderTextColor="#94A3B8"
-              secureTextEntry
-              onChangeText={onChange}
-              onBlur={onBlur}
-              value={value}
-            />
-          )}
-        />
-        {errors.password && <Text style={styles.fieldError}>{errors.password.message}</Text>}
-      </View>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>Confirmar contraseña</Text>
-        <Controller
-          control={control}
-          name="confirmPassword"
-          rules={{
-            required: 'Confirmación requerida',
-            validate: v => v === password || 'Las contraseñas no coinciden',
-          }}
-          render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
-              style={[styles.input, errors.confirmPassword && styles.inputError]}
-              placeholder="••••••••"
-              placeholderTextColor="#94A3B8"
-              secureTextEntry
-              onChangeText={onChange}
-              onBlur={onBlur}
-              value={value}
-            />
-          )}
-        />
-        {errors.confirmPassword && <Text style={styles.fieldError}>{errors.confirmPassword.message}</Text>}
-      </View>
-
-      {apiError ? <Text style={styles.apiError}>{apiError}</Text> : null}
-
-      <TouchableOpacity
-        style={[styles.primaryBtn, loading && styles.btnDisabled]}
-        onPress={handleSubmit(submit)}
-        disabled={loading}
-        activeOpacity={0.85}
-      >
-        {loading
-          ? <ActivityIndicator color="#fff" />
-          : <Text style={styles.primaryBtnText}>Crear cuenta</Text>}
-      </TouchableOpacity>
-
-      <TouchableOpacity onPress={onGoLogin} style={styles.toggleRow}>
-        <Text style={styles.toggleText}>¿Ya tienes cuenta? </Text>
-        <Text style={styles.toggleLink}>Inicia sesión</Text>
-      </TouchableOpacity>
+      <Pressable onPress={onGoLogin} style={styles.toggleRow} accessibilityRole="link">
+        <Text style={styles.toggleText}>
+          {t('auth.register.haveAccount')}
+          <Text style={styles.toggleLink}>{t('auth.register.goLogin')}</Text>
+        </Text>
+      </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  title: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: '#1E3A5F',
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#64748B',
-    marginBottom: 24,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  field: {
-    marginBottom: 14,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#334155',
-    marginBottom: 6,
-  },
-  input: {
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    fontSize: 15,
-    color: '#1E3A5F',
-  },
-  inputError: {
-    borderColor: '#EF4444',
-  },
-  fieldError: {
-    color: '#EF4444',
-    fontSize: 12,
-    marginTop: 4,
-  },
-  apiError: {
-    color: '#EF4444',
-    fontSize: 13,
-    textAlign: 'center',
-    marginBottom: 12,
-  },
-  primaryBtn: {
-    backgroundColor: '#1a6eb5',
-    borderRadius: 12,
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginTop: 4,
-    shadowColor: '#1a6eb5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  btnDisabled: {
-    opacity: 0.7,
-  },
-  primaryBtnText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 16,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 20,
-  },
-  toggleText: {
-    fontSize: 14,
-    color: '#64748B',
-  },
-  toggleLink: {
-    fontSize: 14,
-    color: '#1a6eb5',
-    fontWeight: '700',
-  },
+const local = StyleSheet.create({
+  submit: { marginTop: space.xxs },
 });

@@ -69,6 +69,8 @@ const es: TranslationShape = {
     emptySubtitle: 'Crea tu primer viaje para empezar a planear',
     createTrip: 'Crear viaje',
     loadError: 'No se pudieron cargar tus viajes',
+    participantCount_one: '{{count}} viajero',
+    participantCount_other: '{{count}} viajeros',
   },
   createTrip: {
     headerTitle: 'Nuevo viaje',
@@ -79,6 +81,7 @@ const es: TranslationShape = {
     nameRequired: 'El nombre es requerido',
     startDate: 'Fecha de inicio',
     endDate: 'Fecha de fin',
+    datePlaceholder: 'Elige una fecha',
     startRequired: 'La fecha de inicio es requerida',
     endRequired: 'La fecha de fin es requerida',
     endBeforeStart: 'La fecha de fin no puede ser anterior a la de inicio',

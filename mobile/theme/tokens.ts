@@ -35,6 +35,7 @@ export const color = {
   white: '#FFFFFF',
 
   // Semantic
+  errorTint: '#FDECEC', // background of form-level error banners
   success: '#3DBE6E',
   successTint: '#E7F7EE',
   successInk: '#1E7B45',
@@ -47,10 +48,42 @@ export const color = {
   gradientStart: '#FFB37B',
   gradientEnd: '#FF6B4A',
 
-  // Logo (PilotBadge) recolour, §8
-  logoLens: '#FFB4A2',
+  // Overlays on the sunset gradient
+  cloud: 'rgba(255,255,255,0.28)',
+  onGradientMuted: 'rgba(43,35,32,0.72)',
+  dot: 'rgba(255,255,255,0.85)',
 
   shadow: '#2B2320',
+} as const;
+
+/**
+ * Mascot + logo palette (design spec §8: "recolour, don't redraw").
+ * Cap crown teal, brim/frames ink, stripe coral, face sand, lenses coral tint.
+ */
+export const mascot = {
+  face: color.accent,
+  faceLight: '#FFE0A3', // hands, cap badge
+  nose: '#F5A524',
+  mouth: '#8A4B1E',
+  cheek: '#FF8A70',
+  capCrown: color.secondary,
+  capBrim: color.ink,
+  capStripe: color.primary,
+  lensFrame: color.ink,
+  lens: '#FFB4A2',
+  uniform: color.secondary,
+  uniformShade: color.secondaryButton,
+  uniformButton: color.secondaryTint,
+  legs: color.ink,
+  shoes: '#1A1412',
+  // Plane
+  planeBody: '#FFFFFF',
+  planeShade: '#F3E9E2',
+  planeWing: '#EADDD4',
+  planeWindow: '#FFD1C4',
+  planeStripe: color.secondary,
+  wheel: color.inkMuted,
+  wheelHub: color.ink2,
 } as const;
 
 /** Categorical ramp for vote-result bars; assign by option index, wraps after 6. */
@@ -135,6 +168,6 @@ export const motion = {
   slow: 240,
 } as const;
 
-export const tokens = { color, voteBarColors, type, radius, space, layout, elevation, motion } as const;
+export const tokens = { color, mascot, voteBarColors, type, radius, space, layout, elevation, motion } as const;
 export type Tokens = typeof tokens;
 export default tokens;

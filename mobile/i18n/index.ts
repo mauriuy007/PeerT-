@@ -1,3 +1,6 @@
+// Hermes ships Intl without PluralRules; i18next needs it for `_one`/`_other`
+// keys. The polyfill only installs itself when the native one is missing.
+import 'intl-pluralrules';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { getLocales } from 'expo-localization';
@@ -35,7 +38,7 @@ export function detectLanguage(): string {
   return FALLBACK_LANGUAGE;
 }
 
-// i18next resolves plural forms (`_one` / `_other`) with Intl.PluralRules.
+// Guard in case the polyfill above is ever removed.
 if (__DEV__ && typeof Intl?.PluralRules !== 'function') {
   console.warn('[i18n] Intl.PluralRules is unavailable: plural keys will not resolve correctly');
 }

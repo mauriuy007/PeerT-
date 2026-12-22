@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
-import {
-  View, Text, ScrollView, KeyboardAvoidingView,
-  Platform, StyleSheet, SafeAreaView,
-} from 'react-native';
-import Animated, {
-  useSharedValue, useAnimatedStyle, withTiming, Easing,
-} from 'react-native-reanimated';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
+import { useTranslation } from 'react-i18next';
 import LoginForm from './LoginForm';
 import RegisterForm from './RegisterForm';
 import PilotBadge from '../PilotBadge';
+import SunsetGradient from '../ui/SunsetGradient';
 import { AuthResponse } from '../../services/api';
+import { color, elevation, layout, motion, radius, space, type } from '../../theme/tokens';
 
 type AuthView = 'login' | 'register';
 
@@ -18,6 +17,7 @@ type Props = {
 };
 
 export default function AuthScreen({ onAuthenticated }: Props) {
+  const { t } = useTranslation();
   const [view, setView] = useState<AuthView>('login');
   const cardOpacity = useSharedValue(1);
   const cardTranslateY = useSharedValue(0);
@@ -29,93 +29,69 @@ export default function AuthScreen({ onAuthenticated }: Props) {
 
   const switchView = (next: AuthView) => {
     const direction = next === 'register' ? 1 : -1;
-    cardOpacity.value = withTiming(0, { duration: 180, easing: Easing.out(Easing.cubic) });
-    cardTranslateY.value = withTiming(direction * 12, { duration: 180 });
+    const easing = Easing.out(Easing.cubic);
+    cardOpacity.value = withTiming(0, { duration: motion.fast, easing });
+    cardTranslateY.value = withTiming(direction * space.sm, { duration: motion.fast });
     setTimeout(() => {
       setView(next);
-      cardTranslateY.value = -direction * 12;
-      cardOpacity.value = withTiming(1, { duration: 220, easing: Easing.out(Easing.cubic) });
-      cardTranslateY.value = withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic) });
-    }, 190);
+      cardTranslateY.value = -direction * space.sm;
+      cardOpacity.value = withTiming(1, { duration: motion.base, easing });
+      cardTranslateY.value = withTiming(0, { duration: motion.base, easing });
+    }, motion.fast + 10);
   };
 
   return (
-    <SafeAreaView style={styles.root}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <View style={styles.brand}>
-          <PilotBadge size={72} />
-          <Text style={styles.appName}>PeerT</Text>
-          <Text style={styles.tagline}>Tu copiloto de viajes</Text>
-        </View>
+    <View style={styles.root}>
+      <SunsetGradient />
+      <SafeAreaView style={styles.flex} edges={['top', 'left', 'right']}>
+        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View style={styles.brand}>
+            <PilotBadge size={72} />
+            <Text style={styles.appName} accessibilityRole="header">{t('common.appName')}</Text>
+            <Text style={styles.tagline}>{t('common.tagline')}</Text>
+          </View>
 
-        <View style={styles.card}>
-          <ScrollView
-            contentContainerStyle={styles.cardContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            <Animated.View style={cardStyle}>
-              {view === 'login'
-                ? <LoginForm
-                    onSuccess={onAuthenticated}
-                    onGoRegister={() => switchView('register')}
-                  />
-                : <RegisterForm
-                    onSuccess={onAuthenticated}
-                    onGoLogin={() => switchView('login')}
-                  />}
-            </Animated.View>
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          <View style={styles.card}>
+            <ScrollView
+              contentContainerStyle={styles.cardContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <Animated.View style={cardStyle}>
+                {view === 'login'
+                  ? <LoginForm onSuccess={onAuthenticated} onGoRegister={() => switchView('register')} />
+                  : <RegisterForm onSuccess={onAuthenticated} onGoLogin={() => switchView('login')} />}
+              </Animated.View>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#1a6eb5',
-  },
-  flex: {
-    flex: 1,
-  },
+  root: { flex: 1, backgroundColor: color.gradientEnd },
+  flex: { flex: 1 },
   brand: {
-    height: 190,
     alignItems: 'center',
     justifyContent: 'flex-end',
-    paddingBottom: 32,
+    paddingTop: space.xl,
+    paddingBottom: space.xl,
   },
-  appName: {
-    color: '#fff',
-    fontSize: 42,
-    fontWeight: '800',
-    letterSpacing: 2,
-    marginTop: 8,
-  },
-  tagline: {
-    color: 'rgba(255,255,255,0.75)',
-    fontSize: 14,
-    marginTop: 6,
-    letterSpacing: 0.5,
-  },
+  // Wordmark: Ink, weight 800, no tracking (spec §8). Ink on coral ≈ 4.3:1.
+  appName: { ...type.display, fontSize: 40, lineHeight: 48, color: color.ink, marginTop: space.xs },
+  tagline: { ...type.bodyStrong, color: color.onGradientMuted, marginTop: space.xxs },
   card: {
     flex: 1,
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 16,
+    backgroundColor: color.surface,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    ...elevation.raised,
   },
   cardContent: {
-    paddingHorizontal: 28,
-    paddingTop: 32,
-    paddingBottom: 50,
+    paddingHorizontal: layout.screenPaddingH + space.xs,
+    paddingTop: space.xxl,
+    paddingBottom: space.xxxl + space.sm,
   },
 });

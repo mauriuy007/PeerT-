@@ -70,6 +70,8 @@ const en = {
     emptySubtitle: 'Create your first trip to start planning',
     createTrip: 'Create trip',
     loadError: 'Couldn’t load your trips',
+    participantCount_one: '{{count}} traveller',
+    participantCount_other: '{{count}} travellers',
   },
   createTrip: {
     headerTitle: 'New trip',
@@ -80,6 +82,7 @@ const en = {
     nameRequired: 'Trip name is required',
     startDate: 'Start date',
     endDate: 'End date',
+    datePlaceholder: 'Select a date',
     startRequired: 'Start date is required',
     endRequired: 'End date is required',
     endBeforeStart: 'End date can’t be before the start date',
