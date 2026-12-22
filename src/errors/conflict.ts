@@ -16,12 +16,6 @@ export class DestinationAlreadyInTripError extends Error {
   }
 }
 
-export class DestinationInUseError extends Error {
-  constructor() {
-    super('Destination is used by a trip and cannot be deleted');
-  }
-}
-
 export class InviteAlreadyPendingError extends Error {
   constructor() {
     super('This email already has a pending invite to this trip');

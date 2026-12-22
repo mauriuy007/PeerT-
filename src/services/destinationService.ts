@@ -1,6 +1,5 @@
 import { Prisma } from '@prisma/client';
 import prisma from '../data/prismaClient';
-import { DestinationInUseError } from '../errors/conflict';
 import { DestinationNotFoundError } from '../errors/notFound';
 import * as placesService from './placesService';
 
@@ -16,31 +15,6 @@ export async function getDestinationById(id: number) {
 
 export async function getAllDestinations() {
   return prisma.destination.findMany();
-}
-
-export async function updateDestination(id: number, data: Prisma.DestinationUpdateInput) {
-  try {
-    return await prisma.destination.update({ where: { id }, data });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
-      throw new DestinationNotFoundError();
-    }
-    throw error;
-  }
-}
-
-export async function deleteDestination(id: number) {
-  try {
-    return await prisma.destination.delete({ where: { id } });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
-      throw new DestinationNotFoundError();
-    }
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
-      throw new DestinationInUseError();
-    }
-    throw error;
-  }
 }
 
 export async function searchDestinations(query: string, opts: placesService.PlacesOptions) {
