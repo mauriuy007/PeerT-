@@ -50,12 +50,14 @@ export default function AuthScreen({ onAuthenticated }: Props) {
     <View style={styles.root}>
       <SafeAreaView style={styles.flex} edges={['top', 'left', 'right']}>
         <KeyboardView>
-          <View style={styles.brand}>
-            <View style={styles.brandText}>
-              <Text style={styles.appName} accessibilityRole="header">{t('common.appName')}</Text>
-              <Text style={styles.tagline}>{t('common.tagline')}</Text>
+          <View style={styles.band}>
+            <View style={styles.brand}>
+              <View style={styles.brandText}>
+                <Text style={styles.appName} accessibilityRole="header">{t('common.appName')}</Text>
+                <Text style={styles.tagline}>{t('common.tagline')}</Text>
+              </View>
+              <Pilot mood="greeting" size={PILOT_SIZE} />
             </View>
-            <Pilot mood="greeting" size={PILOT_SIZE} />
           </View>
 
           <View style={styles.card}>
@@ -81,6 +83,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.signal },
   flex: { flex: 1 },
   // The pilot stands on the edge of the form.
+  band: { backgroundColor: color.signal },
   brand: {
     width: '100%',
     maxWidth: layout.maxContentWidth,

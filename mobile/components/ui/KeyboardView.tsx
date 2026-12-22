@@ -1,6 +1,7 @@
 import React, { useContext } from 'react';
 import { KeyboardAvoidingView, StyleSheet } from 'react-native';
 import { HeaderHeightContext } from '@react-navigation/elements';
+import { color } from '../../theme/tokens';
 
 /**
  * Keeps its content above the keyboard. Android needs it as much as iOS: apps
@@ -16,4 +17,4 @@ export default function KeyboardView({ children }: { children: React.ReactNode }
   );
 }
 
-const styles = StyleSheet.create({ root: { flex: 1 } });
+const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: color.surface } });

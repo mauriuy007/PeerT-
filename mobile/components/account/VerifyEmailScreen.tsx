@@ -131,7 +131,7 @@ export default function VerifyEmailScreen({ route, navigation }: Props) {
 
   if (verified) {
     return (
-      <Screen>
+      <Screen form>
         <View style={styles.done}>
           <MailCheck color={color.secondaryButton} size={48} strokeWidth={layout.iconStroke} />
           <Text style={styles.title} accessibilityRole="header">{t('verifyEmail.doneTitle')}</Text>
