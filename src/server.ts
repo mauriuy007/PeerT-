@@ -8,6 +8,7 @@ import destinationRoutes from './routes/destinationRoutes';
 import expenseRoutes from './routes/expenseRoutes';
 import inviteRoutes from './routes/inviteRoutes';
 import itineraryRoutes from './routes/itineraryRoutes';
+import supportRoutes from './routes/supportRoutes';
 import tripRoutes from './routes/tripRoutes';
 import userRoutes from './routes/userRoutes';
 
@@ -28,6 +29,7 @@ app.use('/api/expenses', expenseRoutes);
 app.use('/api/itinerary', itineraryRoutes);
 app.use('/api/destinations', destinationRoutes);
 app.use('/api/invites', inviteRoutes);
+app.use('/api/support', supportRoutes);
 
 // Malformed JSON bodies (and any error a route didn't handle) answer in JSON,
 // not Express's default HTML page with a stack trace.

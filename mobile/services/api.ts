@@ -170,10 +170,11 @@ export interface TripDestination {
   id: number;
   tripId: number;
   destinationId: number;
-  addedById: number;
+  /** Null once whoever proposed it deleted their account. */
+  addedById: number | null;
   addedAt: string;
   destination: Destination;
-  addedBy: TripMember;
+  addedBy: TripMember | null;
 }
 
 export interface TripDetail extends Trip {
@@ -312,5 +313,61 @@ export const destinationsApi = {
     authedRequest<Destination>('/api/destinations/from-place', token, {
       method: 'POST',
       body: JSON.stringify({ placeId, ...opts }),
+    }),
+};
+
+// ---------------------------------------------------------------------------
+// AI: pilot recommendations + support agent. Both run on the backend; the app
+// never talks to the AI provider directly.
+// ---------------------------------------------------------------------------
+
+/** Mirrors INTERESTS in src/validators/aiValidator.ts. */
+export const TRIP_INTERESTS = [
+  'beach', 'nature', 'culture', 'food', 'nightlife', 'adventure', 'relax', 'shopping',
+] as const;
+export type TripInterest = (typeof TRIP_INTERESTS)[number];
+
+export const TRIP_BUDGETS = ['low', 'mid', 'high'] as const;
+export type TripBudget = (typeof TRIP_BUDGETS)[number];
+
+export interface RecommendationsInput {
+  interests: TripInterest[];
+  budget: TripBudget;
+  origin?: string;
+  note?: string;
+  language: 'en' | 'es';
+}
+
+export interface Recommendation extends CreateDestinationInput {
+  reason: string;
+  bestFor: string;
+  tradeoff: string;
+}
+
+export interface RecommendationsResult {
+  pilotMessage: string;
+  recommendations: Recommendation[];
+}
+
+export interface SupportReply {
+  conversationId: number;
+  message: { id: number; text: string };
+  /** Set when this message created or updated a support ticket. */
+  ticketId: number | null;
+}
+
+export const recommendationsApi = {
+  create: (token: string, tripId: number, data: RecommendationsInput) =>
+    authedRequest<RecommendationsResult>(`/api/trips/${tripId}/recommendations`, token, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+};
+
+export const supportApi = {
+  send: (token: string, message: string, conversationId?: number) =>
+    authedRequest<SupportReply>('/api/support/messages', token, {
+      method: 'POST',
+      body: JSON.stringify({ message, conversationId }),
     }),
 };

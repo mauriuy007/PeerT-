@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { Plus, X } from 'lucide-react-native';
+import { Plus, Sparkles, X } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
 import { tripsApi, TripDetail, TripDestination } from '../../services/api';
@@ -72,6 +72,15 @@ export default function TripDetailScreen({ route, navigation }: Props) {
 
   const goAdd = () => navigation.navigate('AddDestination', { tripId });
 
+  const pilotButton = (
+    <Button
+      label={t('pilot.open')}
+      onPress={() => navigation.navigate('Recommendations', { tripId })}
+      icon={Sparkles}
+      variant="ghost"
+    />
+  );
+
   const header = (
     <View>
       <TripBoard trip={trip} onPressTravellers={() => navigation.navigate('Travellers', { tripId })} />
@@ -95,7 +104,12 @@ export default function TripDetailScreen({ route, navigation }: Props) {
           <EmptyState
             title={t('tripDetail.emptyTitle')}
             subtitle={t('tripDetail.emptySubtitle')}
-            action={<Button label={t('tripDetail.addDestination')} onPress={goAdd} icon={Plus} />}
+            action={(
+              <View style={styles.actions}>
+                <Button label={t('tripDetail.addDestination')} onPress={goAdd} icon={Plus} />
+                {pilotButton}
+              </View>
+            )}
           />
         </>
       ) : (
@@ -105,15 +119,18 @@ export default function TripDetailScreen({ route, navigation }: Props) {
           ListHeaderComponent={header}
           contentContainerStyle={styles.listContent}
           ListFooterComponent={
-            <View style={styles.footer}>
+            <View style={[styles.footer, styles.actions]}>
               <Button label={t('tripDetail.addDestination')} onPress={goAdd} icon={Plus} />
+              {pilotButton}
             </View>
           }
           renderItem={({ item }) => {
             const { city, country, countryCode } = item.destination;
             const addedBy = item.addedById === userId
               ? t('tripDetail.addedByYou')
-              : t('tripDetail.addedBy', { name: item.addedBy.name });
+              : item.addedBy
+                ? t('tripDetail.addedBy', { name: item.addedBy.name })
+                : t('tripDetail.addedByFormer');
             return (
               <BoardRow
                 lead={(
@@ -159,6 +176,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { ...type.h2, color: color.ink },
   sectionCount: { ...type.caption, color: color.ink2 },
+  actions: { gap: space.sm },
   listContent: { paddingBottom: space.xl },
   footer: {
     width: '100%',

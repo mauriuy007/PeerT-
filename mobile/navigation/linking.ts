@@ -17,6 +17,8 @@ export const linking: LinkingOptions<RootStackParamList> | undefined = Platform.
       AddDestination: { path: 'trips/:tripId/destinations/new', parse: { tripId: Number } },
       Travellers: { path: 'trips/:tripId/travellers', parse: { tripId: Number } },
       JoinTrip: 'join/:code?',
+      Recommendations: { path: 'trips/:tripId/suggestions', parse: { tripId: Number } },
+      Support: 'help',
     },
   },
 } : undefined;

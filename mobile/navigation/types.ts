@@ -6,4 +6,6 @@ export type RootStackParamList = {
   Travellers: { tripId: number };
   /** `code` comes prefilled from a peert://join/<code> link. */
   JoinTrip: { code?: string } | undefined;
+  Recommendations: { tripId: number };
+  Support: undefined;
 };
