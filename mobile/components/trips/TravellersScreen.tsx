@@ -182,13 +182,18 @@ export default function TravellersScreen({ route, navigation }: Props) {
         const isMe = p.userId === userId;
         const canRemove = isOwner && !isMe && p.role !== 'OWNER';
         return (
-          <View key={p.id} style={styles.personRow} accessible accessibilityLabel={[
-            name, isMe ? t('travellers.you') : null, p.role === 'OWNER' ? t('travellers.owner') : null,
-          ].filter(Boolean).join(', ')}>
-            <View style={styles.avatar}>
+          <View key={p.id} style={styles.personRow}>
+            <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <Text style={styles.avatarText}>{initials(p.user.name, p.user.lastName)}</Text>
             </View>
-            <View style={styles.personText}>
+            {/* The label sits on the text, not the row, so the remove button stays reachable. */}
+            <View
+              style={styles.personText}
+              accessible
+              accessibilityLabel={[
+                name, isMe ? t('travellers.you') : null, p.role === 'OWNER' ? t('travellers.owner') : null,
+              ].filter(Boolean).join(', ')}
+            >
               <Text style={styles.personName}>
                 {name}{isMe ? <Text style={styles.you}>{` (${t('travellers.you')})`}</Text> : null}
               </Text>
