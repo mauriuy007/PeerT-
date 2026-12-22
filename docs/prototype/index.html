@@ -1,0 +1,943 @@
+<title>PeerT Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900&display=swap">
+
+<style>
+  /* ================= PeerT — "Warm Horizon" prototype =================
+     Single committed visual world: warm, bright, friendly. Every colour
+     is painted explicitly so the page holds on any host ground. Tokens
+     mirror the Notion "Design System — Warm Horizon v1" spec. */
+  :root{
+    --coral:#FF6B4A; --coral-press:#E8502F; --coral-tint:#FFF0EC;
+    --sand:#FFC24B; --sand-tint:#FFF6E3;
+    --teal:#00B8A9; --teal-btn:#007D73; --teal-tint:#E5F7F5;
+    --ink:#2B2320; --ink-2:#6B5E57; --muted:#A89B93;
+    --surface:#FFFDFB; --card:#FFFFFF; --panel:#FFF4EE; --border:#EFE4DC;
+    --success:#3DBE6E; --success-tint:#E7F7EE; --warning:#FFA424; --error:#E5484D;
+    --r-sm:12px; --r-md:16px; --r-lg:20px; --r-xl:28px;
+    --font:"Nunito",-apple-system,"Segoe UI",Roboto,system-ui,sans-serif;
+    --shadow-card:0 4px 16px rgba(43,35,32,.06);
+    --shadow-device:0 40px 80px -20px rgba(43,35,32,.45), 0 0 0 1px rgba(43,35,32,.04);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:var(--font); color:var(--ink);
+    background:
+      radial-gradient(120% 80% at 15% 0%, #FFD9A8 0%, rgba(255,217,168,0) 55%),
+      radial-gradient(120% 90% at 100% 100%, #FF9C7A 0%, rgba(255,156,122,0) 50%),
+      linear-gradient(160deg, #FFB37B 0%, #FF7E57 45%, #F0592E 100%);
+    background-attachment:fixed;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    gap:22px; padding:40px 16px 56px;
+  }
+  .masthead{ text-align:center; color:#fff; max-width:520px; }
+  .masthead h1{
+    font-size:30px; font-weight:900; letter-spacing:-.01em; margin:0 0 6px;
+    text-wrap:balance; text-shadow:0 2px 10px rgba(150,50,20,.35);
+  }
+  .masthead p{ font-size:15px; font-weight:600; margin:0; color:rgba(255,255,255,.92); text-shadow:0 1px 6px rgba(150,50,20,.3); }
+  .masthead .meta{ font-size:13px; font-weight:600; color:rgba(255,255,255,.78); margin-top:8px; }
+
+  /* ---- device ---- */
+  .device{
+    width:390px; height:844px; max-width:calc(100vw - 32px);
+    border-radius:46px; background:var(--ink); padding:11px;
+    box-shadow:var(--shadow-device); flex:0 0 auto; position:relative;
+  }
+  .device::after{ /* side button */
+    content:""; position:absolute; right:-3px; top:170px; width:3px; height:64px;
+    background:#1c1613; border-radius:0 3px 3px 0;
+  }
+  .screen{
+    position:absolute; inset:11px; border-radius:36px; overflow:hidden;
+    background:var(--surface); display:flex; flex-direction:column;
+  }
+  .notch{
+    position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:132px; height:26px; background:var(--ink); border-radius:0 0 16px 16px; z-index:40;
+  }
+  .view{ flex:1; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; }
+  .view::-webkit-scrollbar{ width:0 }
+  .pad{ padding:52px 20px 28px; display:flex; flex-direction:column; gap:16px; min-height:100%; }
+
+  /* ---- type ---- */
+  .h-screen{ font-size:29px; font-weight:900; letter-spacing:-.015em; margin:0; }
+  .h2{ font-size:21px; font-weight:800; margin:0; }
+  .h3{ font-size:17px; font-weight:800; margin:0; }
+  .body{ font-size:16px; font-weight:500; line-height:1.45; margin:0; color:var(--ink-2); }
+  .cap{ font-size:14px; font-weight:600; margin:0; color:var(--ink-2); }
+  .cap-mut{ font-size:13px; font-weight:600; margin:0; color:var(--muted); }
+
+  /* ---- controls ---- */
+  .btn{
+    font-family:inherit; font-size:17px; font-weight:800; border:0; border-radius:var(--r-md);
+    padding:15px 20px; width:100%; cursor:pointer; display:flex; align-items:center;
+    justify-content:center; gap:8px; line-height:1; transition:transform .12s ease, filter .12s ease;
+  }
+  .btn:active{ transform:translateY(1px) scale(.995) }
+  .btn:focus-visible{ outline:3px solid var(--teal); outline-offset:2px }
+  .btn-primary{ background:var(--coral); color:var(--ink); }
+  .btn-primary:hover{ filter:brightness(.97) }
+  .btn-secondary{ background:var(--teal-btn); color:#fff; }
+  .btn-ghost{ background:transparent; color:var(--teal-btn); border:1.5px solid var(--teal); }
+  .btn-sm{ font-size:13px; font-weight:800; padding:9px 14px; width:auto; border-radius:999px; }
+  .link{ background:none; border:0; font-family:inherit; font-size:15px; font-weight:800; color:var(--teal-btn); cursor:pointer; padding:6px; }
+  .link:focus-visible{ outline:3px solid var(--teal); outline-offset:2px; border-radius:6px }
+
+  .field label{ display:block; font-size:15px; font-weight:700; margin-bottom:6px; }
+  .field input{
+    width:100%; font-family:inherit; font-size:16px; font-weight:600; color:var(--ink);
+    padding:14px 16px; border-radius:var(--r-md); background:var(--panel);
+    border:1px solid var(--border); outline:none;
+  }
+  .field input:focus{ background:var(--card); border:2px solid var(--teal); padding:13px 15px; }
+  .field input::placeholder{ color:var(--muted); font-weight:600 }
+  .err{ font-size:13px; font-weight:800; color:var(--error); margin:5px 0 0; }
+  .err:empty{ display:none }
+  .hint{ font-size:13px; font-weight:600; color:var(--muted); margin:5px 0 0; }
+
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:var(--r-lg); padding:18px; box-shadow:var(--shadow-card); }
+  .row{ display:flex; align-items:center; gap:10px; }
+  .between{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .col{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .grow{ flex:1; min-width:0 }
+  .spacer{ flex:1 }
+
+  .chip{ display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:800; padding:6px 11px; border-radius:999px; white-space:nowrap; }
+  .chip-sand{ background:var(--sand-tint); color:#8A6D1E; }
+  .chip-green{ background:var(--success-tint); color:#1E7B45; }
+  .chip-grey{ background:#F0EBE7; color:var(--ink-2); }
+  .chip-you{ background:var(--sand); color:var(--ink); }
+  .chip-teal{ background:var(--teal-tint); color:var(--teal-btn); }
+
+  .emoji-tile{ display:flex; align-items:center; justify-content:center; border-radius:14px; background:var(--sand-tint); flex:0 0 auto; }
+
+  .avstack{ display:flex; }
+  .avstack .av{ margin-left:-8px; }
+  .avstack .av:first-child{ margin-left:0 }
+  .av{
+    display:flex; align-items:center; justify-content:center; border-radius:999px;
+    background:var(--coral-tint); color:var(--ink); font-weight:800; flex:0 0 auto;
+    border:2px solid var(--border); background-clip:padding-box;
+  }
+  .av.on{ border-color:var(--success); }
+
+  .presence{ display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--ink-2); }
+  .dot{ width:8px; height:8px; border-radius:999px; background:var(--success); flex:0 0 auto; }
+  .dot.pulse{ animation:pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(61,190,110,.5) } 70%{ box-shadow:0 0 0 6px rgba(61,190,110,0) } }
+
+  .seg{ display:flex; background:var(--panel); border-radius:999px; padding:4px; gap:2px; }
+  .seg button{ flex:1; font-family:inherit; font-size:14px; font-weight:800; border:0; background:transparent; color:var(--muted); padding:9px 8px; border-radius:999px; cursor:pointer; }
+  .seg button[aria-selected="true"]{ background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(43,35,32,.08); }
+
+  .track{ height:10px; border-radius:999px; background:var(--panel); overflow:hidden; }
+  .track > span{ display:block; height:100%; border-radius:999px; width:0; transition:width .55s cubic-bezier(.2,.7,.2,1); }
+  .reveal-lock{ filter:blur(5px); opacity:.5; pointer-events:none; user-select:none; }
+
+  .optcard{ width:100%; text-align:left; background:var(--card); border:1px solid var(--border); border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:10px; cursor:pointer; font-family:inherit; transition:border-color .12s ease, background .12s ease; }
+  .optcard:hover{ background:var(--panel); }
+  .optcard[aria-pressed="true"]{ border:2px solid var(--coral); padding:13px; }
+  .optcard:focus-visible{ outline:3px solid var(--teal); outline-offset:2px; }
+
+  .sheet-scrim{ position:absolute; inset:0; background:rgba(43,35,32,.55); z-index:50; display:flex; align-items:flex-end; animation:fade .2s ease; }
+  .sheet{ background:var(--surface); width:100%; border-radius:var(--r-xl) var(--r-xl) 0 0; padding:12px 20px 24px; max-height:88%; overflow-y:auto; display:flex; flex-direction:column; gap:14px; animation:rise .28s cubic-bezier(.2,.7,.2,1); }
+  .handle{ width:40px; height:4px; border-radius:999px; background:var(--border); align-self:center; }
+  @keyframes rise{ from{ transform:translateY(30px) } to{ transform:translateY(0) } }
+  @keyframes fade{ from{ opacity:0 } to{ opacity:1 } }
+
+  .toggle{ display:flex; align-items:center; gap:12px; }
+  .switch{ width:46px; height:28px; border-radius:999px; background:var(--border); position:relative; flex:0 0 auto; cursor:pointer; border:0; transition:background .15s ease; }
+  .switch::after{ content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:999px; background:#fff; transition:left .15s ease; }
+  .switch[aria-checked="true"]{ background:var(--teal); }
+  .switch[aria-checked="true"]::after{ left:21px; }
+
+  .select{ width:100%; font-family:inherit; font-size:14px; font-weight:700; color:var(--ink); padding:14px 16px; border-radius:var(--r-md); background:var(--panel); border:1px solid var(--border); }
+
+  .footer-bar{ position:sticky; bottom:0; margin:8px -20px -28px; padding:14px 20px calc(14px + env(safe-area-inset-bottom)); background:var(--surface); border-top:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+  .ring{ width:30px; height:30px; border-radius:999px; flex:0 0 auto; background:conic-gradient(var(--success) var(--p,0%), var(--panel) 0); display:flex; align-items:center; justify-content:center; }
+  .ring::after{ content:""; width:20px; height:20px; border-radius:999px; background:var(--surface); }
+
+  .toast-wrap{ position:absolute; left:0; right:0; top:44px; display:flex; flex-direction:column; align-items:center; gap:8px; z-index:60; pointer-events:none; }
+  .toast{ background:var(--ink); color:#fff; font-size:12.5px; font-weight:700; padding:9px 14px; border-radius:999px; display:flex; align-items:center; gap:8px; box-shadow:0 8px 20px rgba(43,35,32,.3); animation:toastIn .25s ease; max-width:88%; }
+  @keyframes toastIn{ from{ opacity:0; transform:translateY(-8px) } to{ opacity:1; transform:translateY(0) } }
+
+  .coin{ width:96px; height:96px; border-radius:999px; margin:6px auto; background:radial-gradient(circle at 35% 30%, #FFD98A, var(--sand) 60%, #E5A427); display:flex; align-items:center; justify-content:center; font-size:34px; box-shadow:inset 0 -6px 12px rgba(160,110,20,.4); }
+  .coin.flip{ animation:flip 1.1s cubic-bezier(.3,.1,.2,1); }
+  @keyframes flip{ 0%{ transform:rotateY(0) } 100%{ transform:rotateY(1980deg) } }
+
+  .splash{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    background:linear-gradient(165deg,#FFB37B 0%, #FF7E57 50%, #F0592E 100%); color:#fff; cursor:pointer; }
+  .cloud{ position:absolute; background:rgba(255,255,255,.16); border-radius:999px; animation:drift linear infinite; }
+  @keyframes drift{ from{ transform:translateX(120px) } to{ transform:translateX(-260px) } }
+  .splash h2{ font-size:34px; font-weight:900; letter-spacing:.02em; margin:8px 0 0; }
+  .splash p{ font-size:14px; font-weight:600; color:rgba(255,255,255,.85); margin:0; }
+  .float{ animation:float 3s ease-in-out infinite; }
+  @keyframes float{ 0%,100%{ transform:translateY(0) } 50%{ transform:translateY(-10px) } }
+
+  .topbar{ display:flex; align-items:center; gap:8px; margin-bottom:2px; }
+  .back{ background:none; border:0; font-size:24px; font-weight:800; color:var(--ink-2); cursor:pointer; padding:2px 6px 2px 0; line-height:1; }
+  .back:focus-visible{ outline:3px solid var(--teal); outline-offset:2px; border-radius:6px }
+
+  .list{ display:flex; flex-direction:column; gap:12px; }
+  .divider{ height:1px; background:var(--border); margin:2px 0; }
+
+  /* ---- prototype control tray (not part of the app) ---- */
+  .tray{ background:rgba(43,35,32,.82); backdrop-filter:blur(8px); border-radius:20px; padding:14px 16px; display:flex; flex-direction:column; gap:10px; max-width:420px; width:100%; color:#fff; }
+  .tray .t-label{ font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:rgba(255,255,255,.6); }
+  .tray .jumps{ display:flex; flex-wrap:wrap; gap:7px; }
+  .tray .jumps button{ font-family:inherit; font-size:12px; font-weight:800; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:#fff; padding:7px 11px; border-radius:999px; cursor:pointer; }
+  .tray .jumps button:hover{ background:rgba(255,255,255,.18); }
+  .tray .jumps button.reset{ background:var(--coral); color:var(--ink); border-color:transparent; }
+  .tray .legend{ font-size:12px; font-weight:600; color:rgba(255,255,255,.72); line-height:1.5; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; }
+  }
+  @media (max-width:440px){
+    .device{ border-radius:38px }
+    .wrap{ padding:24px 8px 40px }
+  }
+</style>
+
+<div class="wrap">
+  <div class="masthead">
+    <h1>PeerT — Warm Horizon</h1>
+    <p>Interactive prototype: the re-skinned app plus the democratic group-decision flow.</p>
+    <p class="meta">Tap through it like the real app. The vote screen simulates the rest of the trip party voting in real time.</p>
+  </div>
+
+  <div class="device" role="group" aria-label="PeerT app prototype">
+    <div class="notch" aria-hidden="true"></div>
+    <div class="screen">
+      <div class="toast-wrap" id="toasts" aria-live="polite" aria-atomic="false"></div>
+      <div class="view" id="view"></div>
+      <div id="overlay"></div>
+    </div>
+  </div>
+
+  <div class="tray" aria-label="Prototype controls">
+    <span class="t-label">Prototype controls · not part of the app</span>
+    <div class="jumps" id="jumps"></div>
+    <p class="legend" id="legend"></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var view = document.getElementById('view');
+  var overlay = document.getElementById('overlay');
+  var toasts = document.getElementById('toasts');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var MEMBERS = {
+    MA:{ id:'MA', name:'You', online:true },
+    SO:{ id:'SO', name:'Sofía', online:true },
+    LU:{ id:'LU', name:'Lucas', online:true },
+    DI:{ id:'DI', name:'Diego', online:false }
+  };
+  var RAMP = ['#FF6B4A','#00B8A9','#FFC24B','#B25FA6','#4C9BE8','#7BC043'];
+
+  var S = {};
+  function reset(){
+    S = {
+      screen:'splash',
+      tripDestinations:[{ emoji:'🏖️', city:'Positano', country:'Italy' }],
+      round:1,
+      // poll for "Where to next?"
+      poll:{
+        title:'Where to next?', type:'Destination',
+        options:[
+          { id:'lisbon', emoji:'🏛️', label:'Lisbon', sub:'Portugal' },
+          { id:'porto',  emoji:'🌉', label:'Porto',  sub:'Portugal' },
+          { id:'malaga', emoji:'🏖️', label:'Málaga', sub:'Spain' }
+        ],
+        tieBreak:'organizer'
+      },
+      votes:{},          // optionId -> [memberId]
+      myVote:null,
+      simTimers:[],
+      closed:false,
+      outcome:null,      // {kind:'winner'|'tie', ...}
+      pendingInvites:[]
+    };
+  }
+  reset();
+
+  function clearSim(){ S.simTimers.forEach(function(t){ clearTimeout(t); }); S.simTimers = []; }
+
+  function go(screen){
+    clearSim();
+    S.screen = screen;
+    render();
+    view.scrollTop = 0;
+  }
+
+  function toast(msg, opts){
+    opts = opts || {};
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = (opts.dot !== false ? '<span class="dot"></span>' : '') + '<span>' + msg + '</span>';
+    toasts.appendChild(el);
+    setTimeout(function(){ el.style.transition = 'opacity .3s ease, transform .3s ease'; el.style.opacity = '0'; el.style.transform = 'translateY(-8px)'; }, opts.hold || 2400);
+    setTimeout(function(){ el.remove(); }, (opts.hold || 2400) + 400);
+  }
+
+  // ---------- small view helpers ----------
+  function av(mid, size){
+    size = size || 26;
+    var m = MEMBERS[mid];
+    var fs = Math.round(size*0.38);
+    return '<span class="av'+(m && m.online ? ' on':'')+'" style="width:'+size+'px;height:'+size+'px;font-size:'+fs+'px" title="'+(m?m.name:mid)+'">'+mid+'</span>';
+  }
+  function avstack(ids, size){
+    if(!ids || !ids.length) return '';
+    return '<span class="avstack">'+ids.map(function(i){ return av(i,size); }).join('')+'</span>';
+  }
+  function tile(emoji, size){ size = size || 44; return '<span class="emoji-tile" style="width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*0.5)+'px">'+emoji+'</span>'; }
+  function presenceBar(){
+    var online = Object.keys(MEMBERS).filter(function(k){ return MEMBERS[k].online; }).length;
+    return '<div class="presence"><span class="dot pulse"></span>'+Object.keys(MEMBERS).length+' in this trip · '+online+' online now</div>';
+  }
+  function totalVotes(){ return Object.keys(S.votes).reduce(function(n,k){ return n + S.votes[k].length; }, 0); }
+  function votersOf(id){ return S.votes[id] || []; }
+
+  // ---------- screens ----------
+  function render(){
+    overlay.innerHTML = '';
+    var map = {
+      splash:renderSplash, login:renderLogin, signup:renderSignup, trips:renderTrips,
+      trip:renderTrip, participants:renderParticipants,
+      decisions:renderDecisions, vote:renderVote, outcome:renderOutcome
+    };
+    (map[S.screen] || renderSplash)();
+    renderTray();
+  }
+
+  function renderSplash(){
+    view.innerHTML =
+      '<div class="splash" id="splash" role="button" tabindex="0" aria-label="Continue">'+
+        '<div class="cloud" style="top:16%;width:90px;height:26px;animation-duration:16s"></div>'+
+        '<div class="cloud" style="top:34%;width:56px;height:18px;animation-duration:22s"></div>'+
+        '<div class="cloud" style="top:66%;width:120px;height:32px;animation-duration:19s"></div>'+
+        '<div class="float">'+mascot(112)+'</div>'+
+        '<h2>PeerT</h2>'+
+        '<p>Your travel copilot · Tu copiloto de viajes</p>'+
+      '</div>';
+    var s = document.getElementById('splash');
+    function adv(){ go('login'); }
+    s.addEventListener('click', adv);
+    s.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' ') adv(); });
+    S.simTimers.push(setTimeout(adv, reduce ? 900 : 1900));
+  }
+
+  function renderLogin(){
+    view.innerHTML =
+      '<div class="pad">'+
+        '<div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin:14px 0 6px">'+
+          mascot(72)+
+          '<div style="font-size:34px;font-weight:900;letter-spacing:.02em">PeerT</div>'+
+        '</div>'+
+        '<h1 class="h-screen">Welcome back</h1>'+
+        '<p class="body">Log in to keep planning with your trip party.</p>'+
+        '<div class="field"><label for="em">Email</label><input id="em" type="email" value="mauricio@peert.app" autocomplete="username"></div>'+
+        '<div class="field"><label for="pw">Password</label><input id="pw" type="password" value="traveltogether" autocomplete="current-password"></div>'+
+        '<div class="spacer"></div>'+
+        '<button class="btn btn-primary" id="login">Log in</button>'+
+        '<div style="display:flex;justify-content:center;gap:4px;align-items:center">'+
+          '<span class="cap">New here?</span><button class="link" id="sign">Sign up</button>'+
+        '</div>'+
+      '</div>';
+    document.getElementById('login').addEventListener('click', function(){ go('trips'); });
+    document.getElementById('sign').addEventListener('click', function(){ go('signup'); });
+  }
+
+  function renderSignup(){
+    view.innerHTML =
+      '<div class="pad">'+
+        '<div class="topbar"><button class="back" id="bk" aria-label="Back">‹</button></div>'+
+        '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin:2px 0 2px">'+mascot(56)+'</div>'+
+        '<h1 class="h-screen">Create account</h1>'+
+        '<p class="body">Join your trip party on PeerT — free.</p>'+
+        '<div class="row" style="gap:10px;align-items:flex-start">'+
+          '<div class="field grow"><label for="fn">First name</label><input id="fn" value="Mara" autocomplete="given-name"><p class="err" id="e-fn"></p></div>'+
+          '<div class="field grow"><label for="ln">Last name</label><input id="ln" value="Ortega" autocomplete="family-name"><p class="err" id="e-ln"></p></div>'+
+        '</div>'+
+        '<div class="field"><label for="se">Email</label><input id="se" type="email" value="mara.ortega@email.com" autocomplete="email"><p class="err" id="e-se"></p></div>'+
+        '<div class="field"><label for="sp">Password</label><input id="sp" type="password" value="" autocomplete="new-password"><p class="hint">At least 8 characters.</p><p class="err" id="e-sp"></p></div>'+
+        '<div class="field"><label for="sc">Confirm password</label><input id="sc" type="password" value="" autocomplete="new-password"><p class="err" id="e-sc"></p></div>'+
+        '<div class="spacer"></div>'+
+        '<button class="btn btn-primary" id="create">Create account</button>'+
+        '<div style="display:flex;justify-content:center;gap:4px;align-items:center">'+
+          '<span class="cap">Already have an account?</span><button class="link" id="tologin">Log in</button>'+
+        '</div>'+
+      '</div>';
+    document.getElementById('bk').addEventListener('click', function(){ go('login'); });
+    document.getElementById('tologin').addEventListener('click', function(){ go('login'); });
+    document.getElementById('create').addEventListener('click', function(){
+      var val = function(id){ return (document.getElementById(id).value || '').trim(); };
+      var setErr = function(id, msg){ document.getElementById(id).textContent = msg || ''; };
+      ['e-fn','e-ln','e-se','e-sp','e-sc'].forEach(function(id){ setErr(id, ''); });
+      var ok = true;
+      if(val('fn').length < 2){ setErr('e-fn', 'Enter your first name'); ok = false; }
+      if(val('ln').length < 2){ setErr('e-ln', 'Enter your last name'); ok = false; }
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val('se'))){ setErr('e-se', 'Enter a valid email'); ok = false; }
+      if(val('sp').length < 8){ setErr('e-sp', 'At least 8 characters'); ok = false; }
+      if(val('sc') !== val('sp')){ setErr('e-sc', 'Passwords don’t match'); ok = false; }
+      if(!ok) return;
+      toast('Welcome to PeerT, ' + val('fn'), {dot:false});
+      go('trips');
+    });
+  }
+
+  function renderTrips(){
+    var trip =
+      '<button class="card" id="opentrip" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;gap:12px">'+
+        '<div class="row">'+tile('🇮🇹',44)+
+          '<div class="col grow"><div class="h3">Summer in Italy</div><div class="cap-mut">01 – 10 Aug 2026</div></div>'+
+        '</div>'+
+        '<div class="between">'+avstack(['MA','SO','LU','DI'],26)+'<span class="cap">4 travellers</span></div>'+
+      '</button>';
+    view.innerHTML =
+      '<div class="pad">'+
+        '<div class="between"><h1 class="h-screen">Your trips</h1></div>'+
+        '<p class="body">Everything you’re planning, in one place.</p>'+
+        '<div class="list">'+trip+'</div>'+
+        '<div class="spacer"></div>'+
+        '<button class="btn btn-primary" id="newtrip">+ New trip</button>'+
+      '</div>';
+    document.getElementById('opentrip').addEventListener('click', function(){ go('trip'); });
+    document.getElementById('newtrip').addEventListener('click', function(){ toast('New-trip flow is stubbed here', {dot:false}); });
+  }
+
+  function renderTrip(){
+    var dests = S.tripDestinations.map(function(d){
+      return '<div class="card" style="padding:14px"><div class="row">'+tile(d.emoji,40)+
+        '<div class="col"><div class="h3">'+d.city+'</div><div class="cap-mut">'+d.country+'</div></div></div></div>';
+    }).join('');
+    view.innerHTML =
+      '<div class="pad">'+
+        '<div class="topbar"><button class="back" id="bk" aria-label="Back">‹</button></div>'+
+        '<h1 class="h-screen">Summer in Italy</h1>'+
+        '<div class="cap-mut">01 – 10 Aug 2026</div>'+
+        presenceBar()+
+        '<button class="card" id="travellers" style="width:100%;cursor:pointer;font-family:inherit;padding:14px;display:flex;align-items:center;gap:10px">'+
+          avstack(['MA','SO','LU','DI'],28)+
+          '<span class="grow cap" style="font-weight:800;color:var(--ink)">'+(4 + S.pendingInvites.length)+' travellers'+(S.pendingInvites.length ? ' · '+S.pendingInvites.length+' invited' : '')+'</span>'+
+          '<span style="font-size:20px;color:var(--muted);font-weight:800">›</span>'+
+        '</button>'+
+        '<button class="card" id="decide" style="width:100%;text-align:left;cursor:pointer;font-family:inherit;background:var(--coral-tint);border-color:#FBD9CE;display:flex;gap:12px;align-items:center">'+
+          tile('🗳️',44)+
+          '<div class="col grow"><div class="h3">Decide together</div><div class="cap">2 open votes · the group is choosing</div></div>'+
+          '<span style="font-size:22px;color:var(--coral-press);font-weight:800">›</span>'+
+        '</button>'+
+        '<h2 class="h2" style="margin-top:6px">Destinations</h2>'+
+        '<div class="list">'+dests+'</div>'+
+        '<div class="spacer"></div>'+
+        '<button class="btn btn-ghost" id="adddest">+ Add destination</button>'+
+      '</div>';
+    document.getElementById('bk').addEventListener('click', function(){ go('trips'); });
+    document.getElementById('decide').addEventListener('click', function(){ go('decisions'); });
+    document.getElementById('travellers').addEventListener('click', function(){ go('participants'); });
+    document.getElementById('adddest').addEventListener('click', openAddDest);
+  }
+
+  function renderParticipants(){
+    var roleOf = { MA:'Owner', SO:'Member', LU:'Member', DI:'Member' };
+    var seen = { MA:'Online now', SO:'Online now', LU:'Online now', DI:'Last seen 2h ago' };
+    var rows = Object.keys(MEMBERS).map(function(k){
+      var m = MEMBERS[k];
+      return '<div class="card" style="padding:14px;display:flex;align-items:center;gap:12px">'+
+        av(k,40)+
+        '<div class="col grow"><div class="row" style="gap:8px">'+
+          '<span class="h3" style="font-size:16px">'+m.name+'</span>'+(k==='MA'?'<span class="chip chip-you">You</span>':'')+
+        '</div><div class="cap-mut">'+seen[k]+'</div></div>'+
+        '<span class="chip '+(roleOf[k]==='Owner'?'chip-sand':'chip-grey')+'">'+roleOf[k]+'</span>'+
+      '</div>';
+    }).join('');
+    var pend = S.pendingInvites.map(function(em){
+      return '<div class="card" style="padding:14px;display:flex;align-items:center;gap:12px;opacity:.75">'+
+        '<span class="av" style="width:40px;height:40px;font-size:16px;background:var(--panel)">✉︎</span>'+
+        '<div class="col grow"><span class="h3" style="font-size:16px">'+em+'</span><div class="cap-mut">Invited · waiting to join</div></div>'+
+        '<span class="chip chip-grey">Pending</span>'+
+      '</div>';
+    }).join('');
+    view.innerHTML =
+      '<div class="pad">'+
+        '<div class="topbar"><button class="back" id="bk" aria-label="Back">‹</button></div>'+
+        '<h1 class="h-screen">Travellers</h1>'+
+        '<p class="body">Everyone on “Summer in Italy”.</p>'+
+        '<div class="list">'+rows+pend+'</div>'+
+        '<div class="divider"></div>'+
+        '<h2 class="h2" style="font-size:18px">Invite someone</h2>'+
+        '<div class="field"><input id="inv" type="email" placeholder="friend@email.com" autocomplete="off"></div>'+
+        '<div class="row" style="gap:10px">'+
+          '<button class="btn btn-primary grow" id="sendinv">Send invite</button>'+
+          '<button class="btn btn-ghost grow" id="copylink">Copy link</button>'+
+        '</div>'+
+        '<div class="cap-mut">Invite in 2 taps: Travellers → Send invite.</div>'+
+        '<div class="spacer"></div>'+
+      '</div>';
+    document.getElementById('bk').addEventListener('click', function(){ go('trip'); });
+    document.getElementById('sendinv').addEventListener('click', function(){
+      var em = (document.getElementById('inv').value || '').trim();
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ toast('Enter a valid email to invite', {dot:false}); return; }
+      S.pendingInvites.push(em);
+      toast('Invite sent to ' + em, {dot:false});
+      renderParticipants();
+    });
+    document.getElementById('copylink').addEventListener('click', function(){ toast('Invite link copied', {dot:false}); });
+  }
+
+  function openAddDest(){
+    var CITIES = [
+      { emoji:'🏛️', city:'Rome', country:'Italy' },
+      { emoji:'🎨', city:'Florence', country:'Italy' },
+      { emoji:'🚤', city:'Venice', country:'Italy' },
+      { emoji:'🍕', city:'Naples', country:'Italy' },
+      { emoji:'⛰️', city:'Amalfi Coast', country:'Italy' },
+      { emoji:'🏛️', city:'Lisbon', country:'Portugal' },
+      { emoji:'🌉', city:'Porto', country:'Portugal' },
+      { emoji:'🏖️', city:'Barcelona', country:'Spain' },
+      { emoji:'🏛️', city:'Athens', country:'Greece' },
+      { emoji:'🌤️', city:'Nice', country:'France' }
+    ];
+    function results(q){
+      q = (q || '').trim().toLowerCase();
+      var list = q ? CITIES.filter(function(c){ return (c.city + ' ' + c.country).toLowerCase().indexOf(q) > -1; }) : CITIES.slice(0, 5);
+      if(!list.length){
+        return '<button class="card" id="manual" style="width:100%;text-align:left;font-family:inherit;cursor:pointer;padding:14px">'+
+          '<span style="font-weight:800">Add “'+q+'” anyway</span>'+
+          '<div class="cap-mut">No match — add it as a custom destination</div></button>';
+      }
+      return list.map(function(c){
+        return '<button class="card destres" data-city="'+c.city+'" data-country="'+c.country+'" data-emoji="'+c.emoji+'" '+
+          'style="width:100%;text-align:left;font-family:inherit;cursor:pointer;padding:12px 14px;display:flex;align-items:center;gap:12px">'+
+          tile(c.emoji,40)+
+          '<div class="col grow"><div class="h3" style="font-size:16px">'+c.city+'</div><div class="cap-mut">'+c.country+'</div></div>'+
+          '<span style="color:var(--teal-btn);font-weight:800">Add</span></button>';
+      }).join('');
+    }
+    overlay.innerHTML =
+      '<div class="sheet-scrim" id="scrim2">'+
+        '<div class="sheet" role="dialog" aria-label="Add destination" aria-modal="true">'+
+          '<div class="handle"></div>'+
+          '<h2 class="h2">Add a destination</h2>'+
+          '<div class="field"><input id="destq" placeholder="Search a city…" autocomplete="off"></div>'+
+          '<div class="cap-mut">Place search — powered by the Places API in the real app</div>'+
+          '<div class="list" id="destlist">'+results('')+'</div>'+
+        '</div>'+
+      '</div>';
+    var scrim = document.getElementById('scrim2');
+    scrim.addEventListener('click', function(e){ if(e.target === scrim) overlay.innerHTML = ''; });
+    var q = document.getElementById('destq');
+    var listEl = document.getElementById('destlist');
+    function addDest(emoji, city, country){
+      S.tripDestinations.push({ emoji:emoji, city:city, country:country });
+      toast('Added ' + city + ' to Summer in Italy', {dot:false});
+      overlay.innerHTML = '';
+      renderTrip();
+    }
+    function bind(){
+      listEl.querySelectorAll('.destres').forEach(function(b){
+        b.addEventListener('click', function(){
+          addDest(this.getAttribute('data-emoji'), this.getAttribute('data-city'), this.getAttribute('data-country'));
+        });
+      });
+      var m = document.getElementById('manual');
+      if(m) m.addEventListener('click', function(){ addDest('📍', q.value.trim(), 'Custom'); });
+    }
+    bind();
+    q.addEventListener('input', function(){ listEl.innerHTML = results(q.value); bind(); });
+    setTimeout(function(){ q.focus(); }, 50);
+  }
+
+  function renderDecisions(){
+    var openPolls = [
+      { icon:'🏖️', title:'Where to next?', meta:'Destination · closes when all vote', chip:(totalVotes()||2)+' of 4 voted', live:true },
+      { icon:'📅', title:'Which weekend in June?', meta:'Dates · closes Fri 18:00', chip:'1 of 4 voted', live:false }
+    ];
+    var openHtml = openPolls.map(function(p){
+      return '<button class="card '+(p.live?'':'')+'" '+(p.live?'id="openvote"':'')+' style="width:100%;text-align:left;cursor:'+(p.live?'pointer':'default')+';font-family:inherit;display:flex;flex-direction:column;gap:10px"'+(p.live?'':' disabled')+'>'+
+        '<div class="row">'+tile(p.icon,38)+'<div class="col grow"><div class="h3">'+p.title+'</div><div class="cap-mut">'+p.meta+'</div></div></div>'+
+        '<div class="between"><span class="chip chip-sand">'+p.chip+'</span>'+(p.live?avstack(['MA','SO'],22):avstack(['LU'],22))+'</div>'+
+      '</button>';
+    }).join('');
+    var decidedHtml =
+      '<div class="card" style="opacity:.7;display:flex;flex-direction:column;gap:10px">'+
+        '<div class="row">'+tile('🥾',38)+'<div class="col grow"><div class="h3">Museum or hike Saturday?</div><div class="cap-mut">Activity · closed</div></div></div>'+
+        '<span class="chip chip-green">Hike won · 3–1</span>'+
+      '</div>';
+    view.innerHTML =
+      '<div class="pad">'+
+        '<div class="topbar"><button class="back" id="bk" aria-label="Back">‹</button></div>'+
+        '<h1 class="h-screen">Decisions</h1>'+
+        presenceBar()+
+        '<div class="seg" role="tablist">'+
+          '<button role="tab" aria-selected="true" id="tab-open">Open · 2</button>'+
+          '<button role="tab" aria-selected="false" id="tab-done">Decided · 1</button>'+
+        '</div>'+
+        '<div class="list" id="tabpanel">'+openHtml+'</div>'+
+        '<div class="spacer"></div>'+
+        '<button class="btn btn-primary" id="newdec">+ New decision</button>'+
+      '</div>';
+    document.getElementById('bk').addEventListener('click', function(){ go('trip'); });
+    var ov = document.getElementById('openvote'); if(ov) ov.addEventListener('click', function(){ startPoll(); });
+    document.getElementById('newdec').addEventListener('click', openCreateSheet);
+    var panel = document.getElementById('tabpanel');
+    document.getElementById('tab-open').addEventListener('click', function(){ setTab(this, true, openHtml); });
+    document.getElementById('tab-done').addEventListener('click', function(){ setTab(this, false, decidedHtml); });
+    function setTab(btn, open, html){
+      document.getElementById('tab-open').setAttribute('aria-selected', open?'true':'false');
+      document.getElementById('tab-done').setAttribute('aria-selected', open?'false':'true');
+      panel.innerHTML = html;
+      var o = document.getElementById('openvote'); if(o) o.addEventListener('click', function(){ startPoll(); });
+    }
+  }
+
+  function openCreateSheet(){
+    overlay.innerHTML =
+      '<div class="sheet-scrim" id="scrim">'+
+        '<div class="sheet" role="dialog" aria-label="New decision" aria-modal="true">'+
+          '<div class="handle"></div>'+
+          '<h2 class="h2">New decision</h2>'+
+          '<div class="cap" style="font-weight:700;color:var(--ink)">What are we deciding?</div>'+
+          '<div class="row" style="flex-wrap:wrap;gap:8px">'+
+            '<span class="chip chip-teal" style="border:1.5px solid var(--teal);padding:9px 13px">🏖️ Destination</span>'+
+            '<span class="chip" style="background:var(--card);border:1px solid var(--border);color:var(--ink-2);padding:9px 13px">🎒 Activity</span>'+
+            '<span class="chip" style="background:var(--card);border:1px solid var(--border);color:var(--ink-2);padding:9px 13px">📅 Dates</span>'+
+          '</div>'+
+          '<div class="field"><label for="q">Question</label><input id="q" value="Where to next?"></div>'+
+          '<div class="cap" style="font-weight:700;color:var(--ink)">Options</div>'+
+          '<div class="list" id="opts">'+
+            optRow('📍 Lisbon, Portugal')+optRow('📍 Porto, Portugal')+
+            '<button class="card" id="addopt" style="border:1.5px dashed var(--teal);background:transparent;color:var(--teal-btn);font-weight:800;font-family:inherit;cursor:pointer;padding:12px">+ Add option</button>'+
+          '</div>'+
+          '<div class="toggle"><div class="grow"><div style="font-weight:700">Let others add options</div></div><button class="switch" role="switch" aria-checked="true" aria-label="Let others add options"></button></div>'+
+          '<div class="toggle"><div class="grow"><div style="font-weight:700">Everyone must vote</div><div class="cap-mut">Closes when all 4 have voted</div></div><button class="switch" role="switch" aria-checked="true" aria-label="Everyone must vote"></button></div>'+
+          '<div><div class="cap" style="font-weight:700;color:var(--ink);margin-bottom:6px">If it’s a tie</div>'+
+            '<select class="select" id="tb">'+
+              '<option value="organizer">One more round, then the organiser picks</option>'+
+              '<option value="weighted">One more round, then trip owner’s vote counts 2×</option>'+
+              '<option value="coin">One more round, then a coin flip</option>'+
+            '</select></div>'+
+          '<button class="btn btn-primary" id="startvote">Start vote</button>'+
+          '<div class="cap-mut" style="text-align:center">Tap budget: Decisions → this sheet (1) → Start vote (2)</div>'+
+        '</div>'+
+      '</div>';
+    var scrim = document.getElementById('scrim');
+    scrim.addEventListener('click', function(e){ if(e.target === scrim) overlay.innerHTML=''; });
+    overlay.querySelectorAll('.switch').forEach(function(sw){
+      sw.addEventListener('click', function(){ this.setAttribute('aria-checked', this.getAttribute('aria-checked')==='true'?'false':'true'); });
+    });
+    document.getElementById('addopt').addEventListener('click', function(){
+      var r = document.createElement('div'); r.innerHTML = optRow('📍 Seville, Spain'); this.parentNode.insertBefore(r.firstChild, this);
+    });
+    document.getElementById('startvote').addEventListener('click', function(){
+      S.poll.tieBreak = document.getElementById('tb').value;
+      overlay.innerHTML = '';
+      startPoll();
+    });
+    function optRow(t){
+      return '<div class="card" style="padding:12px 14px;display:flex;align-items:center;gap:10px"><span class="grow" style="font-weight:700;font-size:14px">'+t+'</span><span style="color:var(--muted);font-weight:800">✕</span></div>';
+    }
+  }
+
+  // ---------- voting ----------
+  function startPoll(){
+    S.votes = {}; S.myVote = null; S.closed = false; S.outcome = null;
+    go('vote');
+  }
+
+  function renderVote(){
+    var poll = S.poll;
+    var opts = (S.round === 2)
+      ? poll.options.filter(function(o){ return o.id==='lisbon' || o.id==='porto'; })
+      : poll.options;
+    var voted = totalVotes();
+    var revealed = !!S.myVote;
+    var pct = function(id){ var t = totalVotes(); return t ? Math.round(votersOf(id).length / t * 100) : 0; };
+
+    var cards = opts.map(function(o, i){
+      var vs = votersOf(o.id);
+      var mine = S.myVote === o.id;
+      var color = RAMP[i % RAMP.length];
+      return '<button class="optcard" data-opt="'+o.id+'" aria-pressed="'+(mine?'true':'false')+'">'+
+        '<div class="row">'+tile(o.emoji,52)+
+          '<div class="col grow"><div class="h3">'+o.label+'</div><div class="cap-mut">'+o.sub+'</div></div>'+
+          (mine ? '<span class="chip chip-you">✓ You</span>' : '')+
+        '</div>'+
+        '<div class="'+(revealed?'':'reveal-lock')+'">'+
+          '<div class="track"><span data-fill="'+o.id+'" style="background:'+color+';width:'+(revealed?pct(o.id):40)+'%"></span></div>'+
+          '<div class="between" style="margin-top:6px">'+
+            '<span class="cap" style="color:var(--ink);font-weight:800">'+pct(o.id)+'% · '+vs.length+(vs.length===1?' vote':' votes')+'</span>'+
+            avstack(vs,22)+
+          '</div>'+
+        '</div>'+
+      '</button>';
+    }).join('');
+
+    var quorum = Object.keys(MEMBERS).length;
+    var ringPct = Math.round(voted/quorum*100);
+    var footer;
+    if(S.closed){
+      footer = '<div class="footer-bar"><span class="grow cap" style="font-weight:800;color:var(--ink)">Voting closed</span>'+
+        '<button class="btn btn-primary btn-sm" id="seeresult">See result</button></div>';
+    } else {
+      footer = '<div class="footer-bar">'+
+        '<span class="ring" style="--p:'+ringPct+'%"></span>'+
+        '<span class="grow cap" style="font-weight:800;color:var(--ink)">'+voted+' of '+quorum+' voted</span>'+
+        '<button class="btn btn-ghost btn-sm" id="closevote">Close vote now</button>'+
+      '</div>';
+    }
+
+    view.innerHTML =
+      '<div class="pad">'+
+        '<div class="topbar"><button class="back" id="bk" aria-label="Back">‹</button></div>'+
+        '<h1 class="h-screen">'+poll.title+'</h1>'+
+        '<div class="cap-mut">'+poll.type+' · '+(S.round===2?'Round 2 · runoff':'2 days left')+'</div>'+
+        presenceBar()+
+        (revealed ? '' : '<div class="card" style="background:var(--panel);border-style:dashed;text-align:center"><span class="cap" style="font-weight:800;color:var(--ink)">Tap an option to cast your vote and see results</span></div>')+
+        '<div class="list">'+cards+'</div>'+
+        (S.round===2 ? '' : '<button class="btn btn-ghost" id="propose">+ Propose another option</button>')+
+        footer+
+      '</div>';
+
+    document.getElementById('bk').addEventListener('click', function(){ go('decisions'); });
+    view.querySelectorAll('.optcard').forEach(function(c){
+      c.addEventListener('click', function(){ castVote(this.getAttribute('data-opt')); });
+    });
+    var pr = document.getElementById('propose'); if(pr) pr.addEventListener('click', proposeOption);
+    var cv = document.getElementById('closevote'); if(cv) cv.addEventListener('click', function(){ closeVote(true); });
+    var sr = document.getElementById('seeresult'); if(sr) sr.addEventListener('click', function(){ go('outcome'); });
+  }
+
+  function setVote(mid, optId){
+    Object.keys(S.votes).forEach(function(k){ S.votes[k] = S.votes[k].filter(function(x){ return x !== mid; }); });
+    if(!S.votes[optId]) S.votes[optId] = [];
+    S.votes[optId].push(mid);
+  }
+
+  function castVote(optId){
+    if(S.closed) return;
+    var first = !S.myVote;
+    S.myVote = optId;
+    setVote('MA', optId);
+    renderVote();
+    if(first) scheduleSim(optId);
+  }
+
+  function proposeOption(){
+    var id = 'new'+Date.now();
+    S.poll.options.push({ id:id, emoji:'📍', label:'Seville', sub:'Spain (proposed by you)' });
+    toast('You proposed Seville', {dot:false});
+    renderVote();
+  }
+
+  // Simulated party members vote on a timer. Scripted so the top option
+  // ("Lisbon", the first card) ends in a tie -> runoff -> tie-break demo,
+  // while any other pick resolves to a clean winner.
+  function scheduleSim(myPick){
+    clearSim();
+    var plan;
+    if(S.round === 2){
+      plan = (myPick === 'lisbon')
+        ? [['SO','porto'],['DI','lisbon'],['LU','porto']]   // 2-2 -> still tied -> tie-break
+        : [['SO','porto'],['DI','porto'],['LU','lisbon']];  // porto wins
+    } else {
+      plan = (myPick === 'lisbon')
+        ? [['SO','porto'],['LU','lisbon'],['DI','porto']]   // Lisbon 2 / Porto 2 -> tie
+        : [['LU','lisbon'],['SO','porto'],['DI','porto']];  // Porto 3 / other 1 -> winner
+    }
+    plan.forEach(function(step, i){
+      S.simTimers.push(setTimeout(function(){
+        if(S.screen !== 'vote' || S.closed) return;
+        setVote(step[0], step[1]);
+        var opt = S.poll.options.filter(function(o){ return o.id === step[1]; })[0];
+        toast(MEMBERS[step[0]].name + ' voted for ' + (opt?opt.label:step[1]));
+        renderVote();
+        if(i === plan.length - 1){
+          S.simTimers.push(setTimeout(function(){ if(S.screen==='vote') closeVote(false); }, reduce ? 300 : 1100));
+        }
+      }, (reduce ? 350 : 1500) * (i + 1)));
+    });
+  }
+
+  function closeVote(manual){
+    if(S.closed) return;
+    S.closed = true;
+    // tally
+    var tally = S.poll.options.map(function(o){ return { o:o, n:votersOf(o.id).length }; })
+      .filter(function(x){ return x.n > 0 || !manual; })
+      .sort(function(a,b){ return b.n - a.n; });
+    var top = tally[0], second = tally[1];
+    if(second && top.n === second.n){
+      S.outcome = { kind:'tie', a:top.o, b:second.o, n:top.n };
+    } else {
+      S.outcome = { kind:'winner', o:top.o, n:top.n, of:totalVotes() };
+    }
+    toast(manual ? 'You closed the vote' : 'Everyone has voted', {dot:false});
+    renderVote();
+    S.simTimers.push(setTimeout(function(){ if(S.screen==='vote') go('outcome'); }, reduce ? 400 : 1300));
+  }
+
+  // ---------- outcome ----------
+  function renderOutcome(){
+    var o = S.outcome;
+    if(!o){ go('vote'); return; }
+    var body;
+    if(o.kind === 'winner'){
+      body =
+        '<div class="card" style="background:var(--success-tint);border-color:#BEE8CF;display:flex;flex-direction:column;gap:12px">'+
+          '<span class="chip chip-green" style="align-self:flex-start">✓ Decided by the group</span>'+
+          '<div class="row">'+tile(o.o.emoji,48)+
+            '<div class="col grow"><div class="h3" style="font-size:19px">'+o.o.label+', '+o.o.sub.replace(' (proposed by you)','')+'</div>'+
+            '<div class="cap-mut">'+o.n+' of '+o.of+' votes · quorum met</div></div>'+
+          '</div>'+
+          avstack(votersOf(o.o.id),24)+
+          '<button class="btn btn-primary" id="addtrip">Add to trip</button>'+
+        '</div>'+
+        '<p class="cap-mut" style="text-align:center">Adding it writes the destination straight onto “Summer in Italy”.</p>';
+    } else {
+      body =
+        '<div class="card" style="background:var(--sand-tint);border-color:#F1DFAE;display:flex;flex-direction:column;gap:10px">'+
+          '<span class="chip chip-sand" style="align-self:flex-start">⚖ It’s a tie</span>'+
+          '<p class="body" style="color:var(--ink);font-weight:700">'+o.a.label+' and '+o.b.label+' are tied '+o.n+'–'+o.n+'.</p>'+
+          ( S.round === 1
+            ? '<p class="cap">One more quick round with just those two. Non-tied options don’t carry over.</p>'+
+              '<div class="row"><span class="chip chip-teal">'+o.a.emoji+' '+o.a.label+'</span><span class="chip chip-teal">'+o.b.emoji+' '+o.b.label+'</span></div>'+
+              '<button class="btn btn-primary" id="runoff">Start runoff · Round 2</button>'
+            : tieBreakBlock(o) )+
+        '</div>'+
+        ( S.round === 1 ? tieRulePreview() : '' );
+    }
+    view.innerHTML =
+      '<div class="pad">'+
+        '<div class="topbar"><button class="back" id="bk" aria-label="Back">‹</button></div>'+
+        '<h1 class="h-screen">Outcome</h1>'+
+        presenceBar()+
+        body+
+        '<div class="spacer"></div>'+
+      '</div>';
+    document.getElementById('bk').addEventListener('click', function(){ go('decisions'); });
+    var at = document.getElementById('addtrip');
+    if(at) at.addEventListener('click', function(){
+      var w = S.outcome.o;
+      S.tripDestinations.push({ emoji:w.emoji, city:w.label, country:w.sub.replace(' (proposed by you)','') });
+      toast('Added ' + w.label + ' to Summer in Italy', {dot:false});
+      setTimeout(function(){ S.round = 1; go('trip'); }, 700);
+    });
+    var ro = document.getElementById('runoff');
+    if(ro) ro.addEventListener('click', function(){ S.round = 2; startPoll(); });
+    wireTieBreak();
+  }
+
+  function tieRulePreview(){
+    var labels = { organizer:'the organiser picks between the tied options',
+                   weighted:'the trip owner’s vote counts 2× in the runoff',
+                   coin:'the app flips a coin between the tied options' };
+    return '<div class="card"><div class="cap" style="font-weight:800;color:var(--ink);margin-bottom:6px">If the runoff is still tied</div>'+
+      '<p class="cap">Chosen when the poll was created, shown to everyone: <b>'+labels[S.poll.tieBreak]+'</b>.</p>'+
+      '<div class="divider"></div>'+
+      '<p class="cap-mut">Every member also has <b>one veto per trip</b>. Using it drops an option and forces a runoff without it — and it’s public, so it stays rare.</p>'+
+    '</div>';
+  }
+
+  function tieBreakBlock(o){
+    var tb = S.poll.tieBreak;
+    if(tb === 'organizer'){
+      return '<p class="cap">Tie-break rule: <b>the organiser decides</b> (that’s you, on this trip).</p>'+
+        '<div class="row"><button class="btn btn-secondary btn-sm" data-pick="'+o.a.id+'">Pick '+o.a.label+'</button>'+
+        '<button class="btn btn-secondary btn-sm" data-pick="'+o.b.id+'">Pick '+o.b.label+'</button></div>';
+    }
+    if(tb === 'weighted'){
+      return '<p class="cap">Tie-break rule: <b>weighted runoff</b> — the trip owner’s vote counts 2×. That breaks it for <b>'+o.a.label+'</b>.</p>'+
+        '<button class="btn btn-primary" data-pick="'+o.a.id+'">Confirm '+o.a.label+'</button>';
+    }
+    return '<p class="cap">Tie-break rule: <b>coin flip</b> — random, and shown as a flip so it reads as luck, not favouritism.</p>'+
+      '<div class="coin" id="coin">🪙</div>'+
+      '<button class="btn btn-primary" id="flip">Flip the coin</button>';
+  }
+
+  function wireTieBreak(){
+    view.querySelectorAll('[data-pick]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var id = this.getAttribute('data-pick');
+        var w = S.poll.options.filter(function(x){ return x.id === id; })[0];
+        S.outcome = { kind:'winner', o:w, n:'—', of:totalVotes() };
+        toast('Resolved: ' + w.label, {dot:false});
+        S.round = 1;
+        renderOutcome();
+      });
+    });
+    var flip = document.getElementById('flip');
+    if(flip) flip.addEventListener('click', function(){
+      var coin = document.getElementById('coin');
+      var o = S.outcome;
+      var winner = Math.random() < 0.5 ? o.a : o.b;
+      coin.classList.remove('flip'); void coin.offsetWidth; coin.classList.add('flip');
+      flip.disabled = true; flip.textContent = 'Flipping…';
+      setTimeout(function(){
+        coin.textContent = winner.emoji;
+        S.outcome = { kind:'winner', o:winner, n:'—', of:totalVotes() };
+        toast('Coin flip: ' + winner.label + ' wins', {dot:false});
+        S.round = 1;
+        renderOutcome();
+      }, reduce ? 200 : 1150);
+    });
+  }
+
+  // ---------- mascot ----------
+  function mascot(size){
+    return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 200 200" aria-hidden="true">'+
+      '<circle cx="100" cy="96" r="42" fill="#FFC24B"/>'+
+      '<ellipse cx="100" cy="62" rx="40" ry="10" fill="#2B2320"/>'+
+      '<rect x="64" y="52" width="72" height="20" rx="11" fill="#2B2320"/>'+
+      '<ellipse cx="100" cy="52" rx="31" ry="10" fill="#00B8A9"/>'+
+      '<rect x="64" y="68" width="72" height="7" rx="3.5" fill="#FF6B4A"/>'+
+      '<circle cx="100" cy="57" r="6" fill="#FDE68A"/>'+
+      '<rect x="70" y="88" width="26" height="18" rx="8" fill="#2B2320"/>'+
+      '<rect x="104" y="88" width="26" height="18" rx="8" fill="#2B2320"/>'+
+      '<rect x="73" y="91" width="20" height="12" rx="6" fill="#FFB4A2"/>'+
+      '<rect x="107" y="91" width="20" height="12" rx="6" fill="#FFB4A2"/>'+
+      '<line x1="96" y1="97" x2="104" y2="97" stroke="#2B2320" stroke-width="4"/>'+
+      '<path d="M88 116 Q100 128 112 116" stroke="#92400E" stroke-width="3" fill="none" stroke-linecap="round"/>'+
+    '</svg>';
+  }
+
+  // ---------- prototype control tray ----------
+  function renderTray(){
+    var jumps = document.getElementById('jumps');
+    var legend = document.getElementById('legend');
+    var steps = [
+      ['splash','Splash'], ['login','Log in'], ['signup','Sign up'], ['trips','Trips'],
+      ['trip','Trip detail'], ['participants','Travellers'],
+      ['decisions','Decisions'], ['vote','Vote'], ['outcome','Outcome']
+    ];
+    jumps.innerHTML = steps.map(function(s){
+      return '<button data-jump="'+s[0]+'"'+(S.screen===s[0]?' style="background:rgba(255,255,255,.28)"':'')+'>'+s[1]+'</button>';
+    }).join('') + '<button class="reset" data-jump="__reset">↺ Reset demo</button>';
+    jumps.querySelectorAll('[data-jump]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var j = this.getAttribute('data-jump');
+        if(j === '__reset'){ reset(); render(); return; }
+        if(j === 'vote'){ startPoll(); return; }
+        if(j === 'outcome' && !S.outcome){ S.myVote = S.myVote || 'lisbon'; setVote('MA','lisbon'); setVote('SO','porto'); setVote('LU','lisbon'); setVote('DI','porto'); closeVote(true); return; }
+        go(j);
+      });
+    });
+    legend.innerHTML = 'Real: the Warm Horizon palette, type and components, sign-up with live validation, place-search to add destinations, the Travellers list + invite, presence indicators, and the full propose → vote → tie-break → veto concept. '+
+      'Simulated: Sofía / Lucas / Diego vote on a timer. Tip — on the vote screen, pick <b>Lisbon</b> (top card) to walk the tie → runoff → tie-break path; pick Porto for the clean-winner path.';
+  }
+
+  // boot
+  render();
+})();
+</script>

@@ -1,0 +1,132 @@
+# PeerT — TODOs
+
+Working checklist that mirrors the Notion **Kanban Board** (the source of truth:
+<https://app.notion.com/p/95c36f45941d4b1ba23f1ee3aeb35022>). Update Notion first,
+then keep this file in sync for in-repo / offline work.
+
+Board statuses: **Backlog → To Do → In Progress → In Review → Done**
+(Mauricio moves tickets to *Done* and pushes to GitHub — see `docs/TEAM_WORKFLOW.md`.)
+
+Marks: `[ ]` open · `[x]` done · `[~]` partial / in progress.
+Every top-level bullet names its board ticket verbatim; sub-bullets are the concrete steps.
+
+**Related docs**
+- Functional requirements still to build → `REQUIREMENTS.md`
+- Design system → Notion *“🎨 Design System — Warm Horizon v1”* + Figma `01 · Design System`
+- Voting flow → Notion *“🗳️ Democratic Decision — Voting Flow”* + Figma `02 · Voting Flow`
+- Prototype → `docs/prototype/index.html` + Notion *“📱 Prototype — Warm Horizon v1”*
+
+---
+
+## Product track
+
+### To Do
+
+- [ ] **Define MVP scope: which flows are demo-ready first** — _High_
+  - [ ] Lock the demo path: sign up → create trip → invite → add destination → vote on where to go → see it on the itinerary → add an expense
+  - [ ] Decide how far the mobile app must reach before it counts as a real demo (which screens ship, which are stubbed)
+  - [ ] Write acceptance criteria per demo flow on the ticket
+- [ ] **Replace Google Places API key with a real production key** — _High_
+  - [ ] Provision a billed key; restrict by platform + enabled APIs
+  - [ ] Decide quota / budget tier (fits the $20–100/mo API budget)
+  - [ ] Store in backend env only; never in source control
+- [ ] **Prioritize which planned external API integration ships next** — _High_
+  - [ ] Rank Mapbox / OpenWeather / ExchangeRate / OpenTripMap / Amadeus / Hotels / dLocal
+  - [ ] PM lean on record: Mapbox → OpenWeather → ExchangeRate → OpenTripMap → Amadeus → Hotels → dLocal
+  - [ ] Turn the top 1–2 into scoped Development tickets
+
+### Backlog
+
+- [ ] **Define monetization approach** — _Medium_
+  - [ ] Free vs paid tiers; subscription vs one-time vs free-with-paid-add-ons
+  - [ ] What sits behind the paywall (richer itinerary suggestions? premium destination data?)
+  - [ ] Output feeds the dLocal integration scope
+
+---
+
+## Design track
+
+### To Do
+
+- [~] **Review and polish existing Auth screens (Login/Register)** — _Medium_ — spec written 2026-09-05
+  - [x] UX spec appended to the ticket + component sheet in Figma `01 · Design System`
+  - [ ] Re-skin `AuthScreen` / `LoginForm` / `RegisterForm` / `PeerTSplash` to design tokens
+  - [ ] Bump every text size to the ramp (body ≥ 16, caption ≥ 14)
+  - [ ] Move all hard-coded Spanish strings to i18n keys
+  - [ ] Recolour `PilotBadge` + swap the flat splash background for the sunset gradient
+  - [ ] Add Apple / Google sign-in buttons (backend `/api/auth/social` + `authApi.socialLogin` already exist; no UI yet)
+- [~] **Design trip creation & itinerary planning screens** — _High_ — spec written 2026-09-05
+  - [x] UX spec appended to the ticket + component sheet in Figma
+  - [ ] Re-skin `HomeScreen` / `CreateTripScreen` / `TripDetailScreen` / `AddDestinationScreen` + navigator header to tokens + i18n
+  - [ ] Add **PresenceBar** + a **“Decide together”** entry point on Trip Detail
+  - [ ] Replace the raw `AAAA-MM-DD` text inputs with a real date picker (follow-up ticket acceptable)
+  - [ ] Design the **Itinerary view** (day-by-day list of `ItineraryItem`s) — not yet designed
+- [~] **Democratic group decision — Voting flow (propose · vote · resolve)** — _High_ — designed 2026-09-05
+  - [x] Full spec, 4 screens in Figma, clickable prototype
+  - [ ] **Blocked:** Mauricio / PM sign-off on the new Prisma models + SSE-vs-WebSocket
+  - [ ] Split into Development tickets (see *Not yet on the board* below)
+
+### Backlog
+
+- [ ] **Design expense tracking & splitting UI** — _Medium_
+  - [ ] Multi-currency entry, per-person split, “who owes whom” settle-up
+  - [ ] Built from Warm Horizon components
+- [ ] **Design destination/booking discovery UI (maps, search)** — _Medium_
+  - [ ] Map view (Mapbox), place search, POI cards (OpenTripMap), add-to-trip
+  - [ ] Booking browse (flights / hotels) once Amadeus + a Hotels API land
+
+---
+
+## Development track
+
+### Done
+
+- [x] **Build mobile Home screen: Trip list + Create Trip flow (wired to backend)** — _High_
+  - [x] `HomeScreen`, `CreateTripScreen`, `TripDetailScreen`, `AddDestinationScreen`, `MainNavigator`
+  - [x] Wired to `/api/trips`, `/api/destinations`, `/api/itinerary`
+
+### To Do
+
+- [~] **Wire mobile auth screens to backend signup/login endpoints** — _High_
+  - [x] Core wiring done — `LoginForm` / `RegisterForm` call real `/api/auth/login` + `/api/auth/signup` and receive a JWT
+  - [ ] Persist the token with `expo-secure-store`
+  - [ ] Session bootstrap on launch — skip the Auth screen when a valid token exists
+  - [ ] Post-auth navigation into Home (today it’s an in-memory `useState` handoff, lost on reload)
+  - [ ] Logout — clear the stored token, return to Auth
+  - [ ] 401 handling in `api.ts` `request()` — bounce to Auth on an expired / invalid token
+- [ ] **Fix Google Places API key + verify placesService end-to-end** — _High_
+  - [ ] Depends on the Product ticket *“Replace Google Places API key…”*
+  - [ ] Verify `placesService.ts` request/response shape against a real key
+  - [ ] Add an error path for quota-exceeded / request-denied
+
+### Backlog
+
+- [ ] **Integrate OpenWeather for destination forecasts** — _Medium_
+- [ ] **Integrate ExchangeRate API for multi-currency expenses** — _Medium_
+- [ ] **Integrate OpenTripMap for attractions/points of interest** — _Medium_
+- [ ] **Integrate Amadeus flights API** — _Medium_
+- [ ] **Integrate dLocal payments** — _Low_ — blocked on the monetization decision
+- [ ] **Set up CI for backend + mobile (build/test on push)** — _Low_
+  - [ ] Backend: `tsc --noEmit` + tests on push / PR
+  - [ ] Mobile: `tsc --noEmit` + Expo config / prebuild check
+
+---
+
+## Not yet on the board — surfaced by the design round (PM to triage & ticket)
+
+Everything below came out of the Warm Horizon design work and the voting spec. It is
+**not** yet on the Kanban board; PM to size and add.
+
+- [ ] **Design tokens module** — `mobile/theme/tokens.ts` from the palette / type / spacing spec; no raw hex anywhere after
+- [ ] **i18n infrastructure** — `react-i18next` + `expo-localization`, `en` + `es` string files, pseudo-locale expansion test
+- [ ] **Lucide icon set** — add `lucide-react-native`; replace text-/emoji-only affordances (`+ Nuevo viaje`, back arrows, …)
+- [ ] **Logo recolour** — `PilotBadge.tsx` + `PeerTSplash.tsx` fills; new splash gradient; regenerate `assets/icon.png` + Android adaptive icons
+- [ ] **Presence component set** — `AvatarStack`, `PresenceBar`, `VoteStatusChip`, `LiveDot`, “You” tag; needs a trip-members + presence data source
+- [ ] **Voting — backend** — `Poll` / `PollOption` / `Vote` / `Veto` models + migration; validators; services + controllers + routes; tally + close / runoff / veto state machine; `GET /api/polls/:id/stream` (SSE)
+- [ ] **Voting — mobile** — Decisions hub · Create decision sheet · Vote screen + realtime · Outcomes + runoff + veto
+- [ ] **Participants & invites** — invite by email / link; **Travellers** screen (role, online status, remove); backend already has `TripParticipant` + `POST /api/trips/:id/participants`
+- [ ] **Expenses — mobile UI** — list / add / split / settle-up; backend CRUD exists, no screens
+- [ ] **Itinerary — mobile UI** — day-by-day view + reorder; backend CRUD exists, no screens
+- [ ] **Bookings — mobile UI** — list / add; backend CRUD exists, no screens
+- [ ] **Trip management gaps** — edit trip, delete trip, leave trip, per-participant role display (mobile `api.ts` has no `update` / `delete` calls)
+- [ ] **AI trip copilot** — _proposed, not approved_ — agentic itinerary drafting + decision facilitation; see `REQUIREMENTS.md` § “AI trip copilot (proposed)”
