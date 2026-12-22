@@ -107,6 +107,7 @@ The API will be available at `http://localhost:3000`.
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://peert:peert@localhost:5432/peert` |
 | `JWT_SECRET` | Secret used to sign JWT tokens | `change_this_in_production` |
 | `JWT_EXPIRES_IN` | Token expiration time | `7d` |
+| `GOOGLE_PLACES_API_KEY` | Google Places API (New) + Time Zone API key, backend-only | _(empty until provisioned)_ |
 
 ---
 
