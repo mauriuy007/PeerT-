@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import {
-  KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View,
+  Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useHeaderHeight } from '@react-navigation/elements';
 import { useTranslation } from 'react-i18next';
 import { Check, Plus, Sparkles } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
@@ -15,6 +14,7 @@ import {
 } from '../../services/api';
 import { aiErrorMessage } from '../../services/aiErrors';
 import { addDestinationToTrip } from '../../services/tripDestinations';
+import KeyboardView from '../ui/KeyboardView';
 import { color, layout, radius, space, type } from '../../theme/tokens';
 import Button from '../ui/Button';
 import { FormError } from '../ui/States';
@@ -35,7 +35,6 @@ export default function RecommendationsScreen({ route }: Props) {
 function Recommendations({ tripId }: { tripId: number }) {
   const { t, i18n } = useTranslation();
   const { token } = useSession();
-  const headerHeight = useHeaderHeight();
   const [interests, setInterests] = useState<TripInterest[]>([]);
   const [budget, setBudget] = useState<TripBudget>('mid');
   const [origin, setOrigin] = useState('');
@@ -65,11 +64,7 @@ function Recommendations({ tripId }: { tripId: number }) {
 
   return (
     <SafeAreaView style={styles.root} edges={['bottom']}>
-      <KeyboardAvoidingView
-        style={styles.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={headerHeight}
-      >
+      <KeyboardView>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {loading ? (
             <PilotMessage busy text={t('pilot.thinking')} />
@@ -135,7 +130,7 @@ function Recommendations({ tripId }: { tripId: number }) {
             </>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </SafeAreaView>
   );
 }

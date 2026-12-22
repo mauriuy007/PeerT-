@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import LoginForm from './LoginForm';
 import RegisterForm from './RegisterForm';
 import Pilot from '../pilot/Pilot';
 import { AuthResponse } from '../../services/api';
+import KeyboardView from '../ui/KeyboardView';
 import { color, layout, motion, space, type } from '../../theme/tokens';
 
 const PILOT_SIZE = 132;
@@ -48,7 +49,7 @@ export default function AuthScreen({ onAuthenticated }: Props) {
   return (
     <View style={styles.root}>
       <SafeAreaView style={styles.flex} edges={['top', 'left', 'right']}>
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardView>
           <View style={styles.brand}>
             <View style={styles.brandText}>
               <Text style={styles.appName} accessibilityRole="header">{t('common.appName')}</Text>
@@ -70,7 +71,7 @@ export default function AuthScreen({ onAuthenticated }: Props) {
               </Animated.View>
             </ScrollView>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardView>
       </SafeAreaView>
     </View>
   );

@@ -1,6 +1,7 @@
 import React from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
+import KeyboardView from './KeyboardView';
 import { color, layout, space } from '../../theme/tokens';
 
 type Props = {
@@ -15,11 +16,11 @@ export default function Screen({ children, edges = ['bottom', 'left', 'right'], 
   return (
     <SafeAreaView style={styles.root} edges={edges}>
       {form ? (
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardView>
           <ScrollView contentContainerStyle={styles.formContent} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardView>
       ) : (
         children
       )}

@@ -1,13 +1,13 @@
 import React, { useRef, useState } from 'react';
 import {
-  FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View,
+  FlatList, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useHeaderHeight } from '@react-navigation/elements';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
 import { supportApi } from '../../services/api';
 import { aiErrorMessage } from '../../services/aiErrors';
+import KeyboardView from '../ui/KeyboardView';
 import { color, layout, radius, space, type } from '../../theme/tokens';
 import Button from '../ui/Button';
 import { fieldStyles } from '../ui/TextField';
@@ -27,7 +27,6 @@ export default function SupportScreen() {
 function SupportChat() {
   const { t } = useTranslation();
   const { token } = useSession();
-  const headerHeight = useHeaderHeight();
   const list = useRef<FlatList<ChatItem>>(null);
   const [conversationId, setConversationId] = useState<number>();
   const [items, setItems] = useState<ChatItem[]>([]);
@@ -63,11 +62,7 @@ function SupportChat() {
 
   return (
     <SafeAreaView style={styles.root} edges={['bottom']}>
-      <KeyboardAvoidingView
-        style={styles.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={headerHeight}
-      >
+      <KeyboardView>
         <FlatList
           ref={list}
           data={items}
@@ -105,7 +100,7 @@ function SupportChat() {
           <Button label={t('support.send')} onPress={send} fullWidth={false} disabled={sending || !draft.trim()} />
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </SafeAreaView>
   );
 }
