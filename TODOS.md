@@ -58,13 +58,13 @@ Every top-level bullet names its board ticket verbatim; sub-bullets are the conc
 - [~] **Design trip creation & itinerary planning screens** — _High_ — spec written 2026-09-05
   - [x] UX spec appended to the ticket + component sheet in Figma
   - [x] Re-skin `HomeScreen` / `CreateTripScreen` / `TripDetailScreen` / `AddDestinationScreen` + navigator header to tokens + i18n
-  - [ ] Add **PresenceBar** + a **“Decide together”** entry point on Trip Detail
+  - [x] Add presence + a **“Decide together”** entry point on Trip Detail (2026-12-22, with voting v1)
   - [x] Replace the raw `AAAA-MM-DD` text inputs with a real date picker
   - [ ] Design the **Itinerary view** (day-by-day list of `ItineraryItem`s) — not yet designed
 - [~] **Democratic group decision — Voting flow (propose · vote · resolve)** — _High_ — designed 2026-09-05
   - [x] Full spec, 4 screens in Figma, clickable prototype
-  - [ ] **Blocked:** Mauricio / PM sign-off on the new Prisma models + SSE-vs-WebSocket
-  - [ ] Split into Development tickets (see *Not yet on the board* below)
+  - [x] Mauricio decided 2026-12-22: WebSocket; first-demo scope (destinations only, single choice, runoff → organiser)
+  - [x] Built as voting v1 (In Review) — see *Voting* below
 
 ### Backlog
 
@@ -122,14 +122,19 @@ Everything below came out of the Warm Horizon design work and the voting spec. I
 - [x] **i18n infrastructure** — `react-i18next` + `expo-localization`, `en` + `es` string files, pseudo-locale expansion test
 - [x] **Lucide icon set** — add `lucide-react-native`; replace text-/emoji-only affordances (`+ Nuevo viaje`, back arrows, …)
 - [~] **Logo recolour** — `PilotBadge.tsx` + `PeerTSplash.tsx` fills + splash gradient done; regenerate `assets/icon.png` + Android adaptive icons still open
-- [ ] **Presence component set** — `AvatarStack`, `PresenceBar`, `VoteStatusChip`, `LiveDot`, “You” tag; needs a trip-members + presence data source
-- [ ] **Voting — backend** — `Poll` / `PollOption` / `Vote` / `Veto` models + migration; validators; services + controllers + routes; tally + close / runoff / veto state machine; `GET /api/polls/:id/stream` (SSE)
-- [ ] **Voting — mobile** — Decisions hub · Create decision sheet · Vote screen + realtime · Outcomes + runoff + veto
+- [~] **Presence component set** — online dot on Travellers, "n online now" + voter initials + "Your vote" tag on the vote screen (v1); a reusable `AvatarStack` / `PresenceBar` still open
+- [~] **Voting** — v1 In Review (2026-12-22)
+  - [x] Backend: `Poll` / `PollOption` / `Vote`, one undecided poll per trip, single choice, auto-resolve when all voted, close early, runoff → organiser picks, round-checked votes, leavers stop counting
+  - [x] Realtime: WebSocket `/api/ws` (`ws`), channel per trip, presence, notify-only events (clients re-fetch)
+  - [x] Mobile: "Decide together" on Trip Detail · Decisions · New vote · Vote screen with live results, toasts and outcomes
+  - [ ] Second pass: ACTIVITY / DATE polls, approval (multi-choice), weighted / coin-flip tie-break, one veto per trip, close at a set time
+  - [ ] "Add to trip" for the winner (itinerary entry) once the itinerary is in scope
+  - [ ] Shared pub/sub (e.g. Redis) behind `publish()` before running more than one backend instance
 - [~] **Participants & invites** — In Review (awaiting Mauricio)
   - [x] Invite by email (Resend; logged when `RESEND_API_KEY` is empty) + in-app pending invites on Home
   - [x] Trip join code + share sheet + `peert://join/<code>` deep link + "Join with code" screen
   - [x] **Travellers** screen: role, "You", pending invites, owner removes / member leaves
-  - [ ] Online status (needs the WebSocket layer from the voting step)
+  - [x] Online status (dot on Travellers, from the voting WebSocket)
   - [x] **Email verification** (option A, In Review) — 6-digit code by email on sign-up; email invites need a verified email; email change re-verifies; Apple/Google count as verified and take over unverified look-alike accounts
   - [ ] Revoke sessions on account takeover / password change (JWTs stay valid until expiry: needs a token version)
   - [ ] "Forgot password" (reuse the verification-code email)

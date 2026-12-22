@@ -188,6 +188,25 @@ All endpoints except `/api/auth/*` require a `Bearer` token in the `Authorizatio
 | `POST` | `/api/invites/:inviteId/accept` | Join the trip |
 | `POST` | `/api/invites/:inviteId/decline` | Decline |
 
+### Polls (group votes between a trip's destinations)
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/trips/:id/polls` | The trip's polls, newest first, with progress and winner (members) |
+| `POST` | `/api/trips/:id/polls` | Start a poll `{ title, destinationIds[2–12] }` from the trip's destinations; one undecided poll per trip (409 `POLL_ALREADY_OPEN`) |
+| `GET` | `/api/polls/:pollId` | Poll, options, your vote, progress. Counts and voters only once you've voted in this round, or once it's decided |
+| `POST` | `/api/polls/:pollId/vote` | Vote or change your vote `{ optionId, round }`; a stale `round` gets 409 `POLL_ROUND_CHANGED` |
+| `POST` | `/api/polls/:pollId/close` | End voting now (whoever started it, or the owner) |
+| `POST` | `/api/polls/:pollId/decide` | Owner picks among the finalists `{ optionId }` when still tied after the runoff |
+| `DELETE` | `/api/polls/:pollId` | Cancel an undecided poll (whoever started it, or the owner) |
+
+Rules: single choice; resolves when every current participant has voted. A tie opens one runoff round with only the tied options (`RUNOFF`); a tie after that waits for the owner (`TIED`). Someone leaving the trip stops counting.
+
+### Realtime (`ws://<host>/api/ws`)
+One WebSocket per app, a channel per trip. It only notifies; clients re-fetch over REST.
+- Auth: the apps send `{ "type": "auth", "token": "<jwt>" }` first; the web app's session cookie works from `WEB_ORIGINS`.
+- `{ "type": "subscribe", "tripId": 6 }` (members only) → `presence` (who has the trip open), `poll` (`created` / `changed` / `deleted`, with the actor), `trip` (`members-changed`, `deleted`).
+- State is in memory: run one backend instance, or add a shared pub/sub before scaling out.
+
 ### Bookings
 | Method | Endpoint | Description |
 |---|---|---|

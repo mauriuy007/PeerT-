@@ -241,8 +241,12 @@ Search accommodation by destination and attach as a booking.
 
 ## 9. Democratic group decisions / voting — `FR-VOTE`
 
-Implements Notion *“🗳️ Democratic Decision — Voting Flow”*. **Blocked** until
-Mauricio / PM approve the data model and the SSE-vs-WebSocket choice.
+Implements Notion *“🗳️ Democratic Decision — Voting Flow”*. **v1 built 2026-12-22**
+(In Review): Mauricio chose WebSocket and the first-demo scope — destination polls,
+single choice, close when all voted (or early by creator / owner), one runoff, then the
+organiser picks. FR-VOTE-1, 2, 4, 5, 6 are covered at that scope; FR-VOTE-3 (propose an
+option mid-poll), 7 (weighted / coin flip), 8 (veto) and 9 (write back to the itinerary)
+are still open, as are ACTIVITY / DATE polls and approval voting.
 
 **FR-VOTE-1 — Data model** · P1 · _not ticketed_
 Add `Poll`, `PollOption`, `Vote`, `Veto` models + migration (shapes in the spec).
