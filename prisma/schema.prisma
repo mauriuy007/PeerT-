@@ -17,6 +17,7 @@ model User {
   googleId          String?           @unique
   tripParticipants  TripParticipant[]
   destinationsAdded TripDestination[]
+  invitesSent       TripInvite[]
 }
 
 model Trip {
@@ -25,11 +26,37 @@ model Trip {
   startDate      DateTime
   endDate        DateTime
   createdAt      DateTime          @default(now())
+  /// Shareable join code (10 chars, no ambiguous characters). Reset by the owner.
+  inviteCode     String            @unique
   participants   TripParticipant[]
   bookings       Booking[]
   expenses       Expense[]
   itineraryItems ItineraryItem[]
   destinations   TripDestination[]
+  invites        TripInvite[]
+}
+
+enum EmailDeliveryStatus {
+  SENT
+  FAILED
+  SKIPPED
+}
+
+/// A pending invitation by email. Rows exist only while pending: accepting,
+/// declining or revoking deletes them.
+model TripInvite {
+  id          Int                 @id @default(autoincrement())
+  tripId      Int
+  email       String
+  invitedById Int
+  createdAt   DateTime            @default(now())
+  expiresAt   DateTime
+  emailStatus EmailDeliveryStatus
+  trip        Trip                @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  invitedBy   User                @relation(fields: [invitedById], references: [id])
+
+  @@unique([tripId, email])
+  @@index([email])
 }
 
 /// A destination proposed for a trip, and who proposed it. Candidates for the

@@ -78,14 +78,6 @@ export async function addParticipant(req: Request, res: Response) {
   }
 }
 
-export async function removeParticipant(req: Request, res: Response) {
-  try {
-    await tripService.removeParticipant(Number(req.params.id), Number(req.params.userId));
-    res.status(204).send();
-  } catch (error) {
-    res.status(500).json({ error: 'Internal server error' });
-  }
-}
 
 export async function listTripDestinations(req: Request, res: Response) {
   try {

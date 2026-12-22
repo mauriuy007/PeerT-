@@ -1,23 +1,27 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { ChevronRight, Users } from 'lucide-react-native';
 import type { Trip } from '../../services/api';
 import { formatDateRange } from '../../i18n/format';
 import FlipBoard from '../ui/FlipBoard';
 import PilotBadge from '../PilotBadge';
 import { tripPhase } from './board';
-import { color, focusRing, layout, space, type } from '../../theme/tokens';
+import { color, focusRing, layout, radius, space, type } from '../../theme/tokens';
 
 type Props = {
   trip: Trip;
   /** Given on Home, where the band opens the trip. */
   onPress?: () => void;
+  /** Given on the trip's own screen: turns the head count into a link. */
+  onPressTravellers?: () => void;
 };
 
 /** Yellow band that announces one trip: how long until it leaves, what and when. */
-export default function TripBoard({ trip, onPress }: Props) {
+export default function TripBoard({ trip, onPress, onPressTravellers }: Props) {
   const { t } = useTranslation();
   const [focused, setFocused] = useState(false);
+  const [linkFocused, setLinkFocused] = useState(false);
   const phase = tripPhase(trip);
   const dates = formatDateRange(trip.startDate, trip.endDate);
   const people = t('home.participantCount', { count: trip.participants.length });
@@ -51,7 +55,21 @@ export default function TripBoard({ trip, onPress }: Props) {
       </View>
       <Text style={styles.name} accessibilityRole="header">{trip.name}</Text>
       <Text style={styles.meta}>{dates}</Text>
-      <Text style={styles.meta}>{people}</Text>
+      {onPressTravellers ? (
+        <Pressable
+          onPress={onPressTravellers}
+          onFocus={() => setLinkFocused(true)}
+          onBlur={() => setLinkFocused(false)}
+          accessibilityRole="button"
+          accessibilityLabel={people}
+          accessibilityHint={t('travellers.headerTitle')}
+          style={({ pressed }) => [styles.link, pressed && styles.pressed, linkFocused && focusRing]}
+        >
+          <Users color={color.onSignal} size={20} strokeWidth={layout.iconStroke} />
+          <Text style={styles.linkText}>{people}</Text>
+          <ChevronRight color={color.onSignal} size={20} strokeWidth={layout.iconStroke} />
+        </Pressable>
+      ) : <Text style={styles.meta}>{people}</Text>}
     </>
   );
 
@@ -85,4 +103,13 @@ const styles = StyleSheet.create({
   unit: { ...type.count, color: color.onSignal, flexShrink: 1 },
   name: { ...type.display, color: color.onSignal, marginBottom: space.xxs },
   meta: { ...type.body, color: color.onSignal },
+  link: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: layout.minTouchTarget,
+    borderRadius: radius.sm,
+  },
+  linkText: { ...type.bodyStrong, color: color.onSignal, textDecorationLine: 'underline', flexShrink: 1 },
 });

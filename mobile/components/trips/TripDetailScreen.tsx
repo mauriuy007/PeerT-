@@ -79,7 +79,7 @@ export default function TripDetailScreen({ route, navigation }: Props) {
 
   const header = (
     <View>
-      <TripBoard trip={trip} />
+      <TripBoard trip={trip} onPressTravellers={() => navigation.navigate('Travellers', { tripId })} />
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle} accessibilityRole="header">{t('tripDetail.destinations')}</Text>

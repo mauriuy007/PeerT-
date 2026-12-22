@@ -2,6 +2,7 @@ import { Prisma, TripParticipantRole } from '@prisma/client';
 import prisma from '../data/prismaClient';
 import { DestinationAlreadyInTripError, UserAlreadyInTripError } from '../errors/conflict';
 import { ForbiddenError } from '../errors/auth';
+import { withUniqueInviteCode } from './inviteService';
 import { DestinationNotFoundError, TripDestinationNotFoundError, TripNotFoundError } from '../errors/notFound';
 
 export async function assertTripMembership(tripId: number, userId: number) {
@@ -21,8 +22,9 @@ type CreateTripData = Pick<Prisma.TripCreateInput, 'name' | 'startDate' | 'endDa
 
 export async function createTrip(data: CreateTripData, ownerId: number) {
   const { name, startDate, endDate } = data;
-  return prisma.trip.create({
+  return withUniqueInviteCode((inviteCode) => prisma.trip.create({
     data: {
+      inviteCode,
       name,
       startDate: new Date(startDate as unknown as string),
       endDate: new Date(endDate as unknown as string),
@@ -31,7 +33,7 @@ export async function createTrip(data: CreateTripData, ownerId: number) {
       },
     },
     include: { participants: true },
-  });
+  }));
 }
 
 export async function getTripById(id: number) {
@@ -93,10 +95,6 @@ export async function addParticipant(tripId: number, data: { userId: number; rol
   const existing = await prisma.tripParticipant.findFirst({ where: { tripId, userId: data.userId } });
   if (existing) throw new UserAlreadyInTripError();
   return prisma.tripParticipant.create({ data: { tripId, ...data } });
-}
-
-export async function removeParticipant(tripId: number, userId: number) {
-  return prisma.tripParticipant.deleteMany({ where: { tripId, userId } });
 }
 
 export async function listTripDestinations(tripId: number) {

@@ -8,6 +8,8 @@ import HomeScreen from '../components/trips/HomeScreen';
 import CreateTripScreen from '../components/trips/CreateTripScreen';
 import TripDetailScreen from '../components/trips/TripDetailScreen';
 import AddDestinationScreen from '../components/trips/AddDestinationScreen';
+import TravellersScreen from '../components/trips/TravellersScreen';
+import JoinTripScreen from '../components/trips/JoinTripScreen';
 import { useAuth } from '../context/SessionContext';
 import { color, layout, space, type } from '../theme/tokens';
 
@@ -64,6 +66,8 @@ export default function MainNavigator() {
         component={AddDestinationScreen}
         options={{ title: t('addDestination.headerTitle') }}
       />
+      <Stack.Screen name="Travellers" component={TravellersScreen} options={{ title: t('travellers.headerTitle') }} />
+      <Stack.Screen name="JoinTrip" component={JoinTripScreen} options={{ title: t('join.headerTitle') }} />
     </Stack.Navigator>
   );
 }

@@ -125,7 +125,13 @@ Everything below came out of the Warm Horizon design work and the voting spec. I
 - [ ] **Presence component set** — `AvatarStack`, `PresenceBar`, `VoteStatusChip`, `LiveDot`, “You” tag; needs a trip-members + presence data source
 - [ ] **Voting — backend** — `Poll` / `PollOption` / `Vote` / `Veto` models + migration; validators; services + controllers + routes; tally + close / runoff / veto state machine; `GET /api/polls/:id/stream` (SSE)
 - [ ] **Voting — mobile** — Decisions hub · Create decision sheet · Vote screen + realtime · Outcomes + runoff + veto
-- [ ] **Participants & invites** — invite by email / link; **Travellers** screen (role, online status, remove); backend already has `TripParticipant` + `POST /api/trips/:id/participants`
+- [~] **Participants & invites** — In Review (awaiting Mauricio)
+  - [x] Invite by email (Resend; logged when `RESEND_API_KEY` is empty) + in-app pending invites on Home
+  - [x] Trip join code + share sheet + `peert://join/<code>` deep link + "Join with code" screen
+  - [x] **Travellers** screen: role, "You", pending invites, owner removes / member leaves
+  - [ ] Online status (needs the WebSocket layer from the voting step)
+  - [ ] **Email verification** — invites by email are matched to the account email, which isn't verified yet: whoever registers an invited address sees that invite (decision pending with Mauricio)
+  - [ ] Resend: verify a sending domain so invites reach any recipient
 - [ ] **Expenses — mobile UI** — list / add / split / settle-up; backend CRUD exists, no screens
 - [ ] **Itinerary — mobile UI** — day-by-day view + reorder; backend CRUD exists, no screens
 - [ ] **Bookings — mobile UI** — list / add; backend CRUD exists, no screens

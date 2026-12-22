@@ -119,6 +119,8 @@ export interface TripParticipant {
 export interface Trip {
   id: number;
   name: string;
+  /** Join code (members only). Display with formatInviteCode. */
+  inviteCode: string;
   startDate: string;
   endDate: string;
   createdAt: string;
@@ -178,6 +180,34 @@ export interface PlacesOptions {
   sessionToken?: string;
 }
 
+export type EmailDeliveryStatus = 'SENT' | 'FAILED' | 'SKIPPED';
+
+/** A pending email invite, as members of the trip see it. */
+export interface TripInvite {
+  id: number;
+  email: string;
+  createdAt: string;
+  expiresAt: string;
+  emailStatus: EmailDeliveryStatus;
+  invitedById: number;
+  invitedBy?: TripMember;
+}
+
+/** An invite addressed to me. */
+export interface MyInvite {
+  id: number;
+  createdAt: string;
+  expiresAt: string;
+  trip: { id: number; name: string; startDate: string; endDate: string };
+  invitedBy: TripMember;
+}
+
+export interface JoinResult {
+  tripId: number;
+  tripName: string;
+  alreadyMember: boolean;
+}
+
 export interface CreateTripInput {
   name: string;
   startDate: string; // ISO date string
@@ -214,6 +244,38 @@ export const tripsApi = {
 
   removeDestination: (token: string, tripId: number, destinationId: number) =>
     authedRequest<void>(`/api/trips/${tripId}/destinations/${destinationId}`, token, { method: 'DELETE' }),
+
+  /** Owner removes someone; with your own id it means "leave the trip". */
+  removeParticipant: (token: string, tripId: number, userId: number) =>
+    authedRequest<void>(`/api/trips/${tripId}/participants/${userId}`, token, { method: 'DELETE' }),
+};
+
+export const invitesApi = {
+  listForTrip: (token: string, tripId: number) =>
+    authedRequest<{ inviteCode: string; invites: TripInvite[] }>(`/api/trips/${tripId}/invites`, token),
+
+  create: (token: string, tripId: number, email: string, lang: 'es' | 'en') =>
+    authedRequest<TripInvite>(`/api/trips/${tripId}/invites`, token, {
+      method: 'POST',
+      body: JSON.stringify({ email, lang }),
+    }),
+
+  revoke: (token: string, tripId: number, inviteId: number) =>
+    authedRequest<void>(`/api/trips/${tripId}/invites/${inviteId}`, token, { method: 'DELETE' }),
+
+  resetCode: (token: string, tripId: number) =>
+    authedRequest<{ inviteCode: string }>(`/api/trips/${tripId}/invite-code/reset`, token, { method: 'POST' }),
+
+  join: (token: string, code: string) =>
+    authedRequest<JoinResult>('/api/trips/join', token, { method: 'POST', body: JSON.stringify({ code }) }),
+
+  mine: (token: string) => authedRequest<MyInvite[]>('/api/invites', token),
+
+  accept: (token: string, inviteId: number) =>
+    authedRequest<{ tripId: number }>(`/api/invites/${inviteId}/accept`, token, { method: 'POST' }),
+
+  decline: (token: string, inviteId: number) =>
+    authedRequest<void>(`/api/invites/${inviteId}/decline`, token, { method: 'POST' }),
 };
 
 export const destinationsApi = {
