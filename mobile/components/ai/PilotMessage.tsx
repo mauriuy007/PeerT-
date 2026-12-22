@@ -3,7 +3,8 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import PilotBadge from '../PilotBadge';
 import { color, radius, space, type } from '../../theme/tokens';
 
-const AVATAR_SIZE = 44;
+// The badge's drawing fills under half of its box, so this renders a ~30 px head.
+const AVATAR_SIZE = 72;
 
 type Props = {
   text: string;
