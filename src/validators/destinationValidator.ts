@@ -9,15 +9,6 @@ export const createDestinationSchema = Joi.object({
   timezone: Joi.string().required(),
 });
 
-export const updateDestinationSchema = Joi.object({
-  city: Joi.string(),
-  country: Joi.string(),
-  countryCode: Joi.string().length(2).uppercase(),
-  latitude: Joi.number().min(-90).max(90),
-  longitude: Joi.number().min(-180).max(180),
-  timezone: Joi.string(),
-}).min(1);
-
 // Shared by search and from-place: the client sends the same session token on
 // every keystroke of one search and on the final pick (Places session billing).
 const placesOptions = {

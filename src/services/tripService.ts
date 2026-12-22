@@ -69,20 +69,23 @@ export async function updateTrip(id: number, data: Prisma.TripUpdateInput) {
   }
 }
 
+/**
+ * Deletes a trip and everything in it. Child rows reference Trip with ON DELETE
+ * RESTRICT, so a bare delete always fails (every trip has at least its owner as
+ * participant). Expenses go first because they may point at itinerary items.
+ */
+export async function deleteTripRows(tx: Prisma.TransactionClient, id: number) {
+  await tx.expense.deleteMany({ where: { tripId: id } });
+  await tx.booking.deleteMany({ where: { tripId: id } });
+  await tx.itineraryItem.deleteMany({ where: { tripId: id } });
+  await tx.tripDestination.deleteMany({ where: { tripId: id } });
+  await tx.tripParticipant.deleteMany({ where: { tripId: id } });
+  return tx.trip.delete({ where: { id } });
+}
+
 export async function deleteTrip(id: number) {
   try {
-    // Child rows reference Trip with ON DELETE RESTRICT, so a bare delete always
-    // failed (every trip has at least its owner as participant). Expenses go
-    // first because they may point at itinerary items.
-    const [, , , , , trip] = await prisma.$transaction([
-      prisma.expense.deleteMany({ where: { tripId: id } }),
-      prisma.booking.deleteMany({ where: { tripId: id } }),
-      prisma.itineraryItem.deleteMany({ where: { tripId: id } }),
-      prisma.tripDestination.deleteMany({ where: { tripId: id } }),
-      prisma.tripParticipant.deleteMany({ where: { tripId: id } }),
-      prisma.trip.delete({ where: { id } }),
-    ]);
-    return trip;
+    return await prisma.$transaction((tx) => deleteTripRows(tx, id));
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
       throw new TripNotFoundError();

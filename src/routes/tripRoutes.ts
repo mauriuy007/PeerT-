@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import * as inviteController from '../controllers/inviteController';
+import * as recommendationController from '../controllers/recommendationController';
 import * as tripController from '../controllers/tripController';
+import { recommendationsLimit, requireAiEnabled, validateRecommendations } from '../middlewares/aiMiddleware';
 import { inviteEmailRateLimit, joinRateLimit } from '../middlewares/inviteRateLimits';
 import {
   checkTripMembership,
@@ -34,5 +36,14 @@ router.post('/:id/invite-code/reset', checkTripOwner, inviteController.resetInvi
 router.get('/:id/destinations', checkTripMembership, tripController.listTripDestinations);
 router.post('/:id/destinations', checkTripMembership, validateAddTripDestination, tripController.addTripDestination);
 router.delete('/:id/destinations/:destinationId', checkTripMembership, tripController.removeTripDestination);
+
+router.post(
+  '/:id/recommendations',
+  requireAiEnabled,
+  checkTripMembership,
+  validateRecommendations,
+  recommendationsLimit,
+  recommendationController.recommendDestinations,
+);
 
 export default router;

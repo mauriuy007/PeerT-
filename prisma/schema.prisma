@@ -8,16 +8,17 @@ datasource db {
 }
 
 model User {
-  id                Int               @id @default(autoincrement())
-  email             String            @unique
-  password          String
-  name              String
-  lastName          String
-  appleId           String?           @unique
-  googleId          String?           @unique
-  tripParticipants  TripParticipant[]
-  destinationsAdded TripDestination[]
-  invitesSent       TripInvite[]
+  id                   Int                   @id @default(autoincrement())
+  email                String                @unique
+  password             String
+  name                 String
+  lastName             String
+  appleId              String?               @unique
+  googleId             String?               @unique
+  tripParticipants     TripParticipant[]
+  destinationsAdded    TripDestination[]
+  invitesSent          TripInvite[]
+  supportConversations SupportConversation[]
 }
 
 model Trip {
@@ -65,11 +66,12 @@ model TripDestination {
   id            Int         @id @default(autoincrement())
   tripId        Int
   destinationId Int
-  addedById     Int
+  /// Null once whoever proposed it deleted their account.
+  addedById     Int?
   addedAt       DateTime    @default(now())
   trip          Trip        @relation(fields: [tripId], references: [id], onDelete: Cascade)
   destination   Destination @relation(fields: [destinationId], references: [id])
-  addedBy       User        @relation(fields: [addedById], references: [id])
+  addedBy       User?       @relation(fields: [addedById], references: [id], onDelete: SetNull)
 
   @@unique([tripId, destinationId])
   @@index([tripId])
@@ -164,4 +166,56 @@ model Destination {
   externalId     String?           @unique
   itineraryItems ItineraryItem[]
   trips          TripDestination[]
+}
+
+model SupportConversation {
+  id        Int              @id @default(autoincrement())
+  userId    Int
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  SupportMessage[]
+  ticket    SupportTicket?
+
+  @@index([userId])
+}
+
+model SupportMessage {
+  id             Int                 @id @default(autoincrement())
+  conversationId Int
+  role           SupportMessageRole
+  text           String
+  createdAt      DateTime            @default(now())
+  conversation   SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+}
+
+enum SupportMessageRole {
+  USER
+  ASSISTANT
+}
+
+/// Raised by the support agent when a person needs to step in. One per conversation.
+model SupportTicket {
+  id             Int                   @id @default(autoincrement())
+  conversationId Int                   @unique
+  summary        String
+  category       SupportTicketCategory
+  status         SupportTicketStatus   @default(OPEN)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  conversation   SupportConversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
+
+enum SupportTicketCategory {
+  BUG
+  ACCOUNT
+  TRIP
+  FEATURE_REQUEST
+  OTHER
+}
+
+enum SupportTicketStatus {
+  OPEN
+  CLOSED
 }
