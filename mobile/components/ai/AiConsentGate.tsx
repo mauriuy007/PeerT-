@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
 import { hasAiConsent, saveAiConsent } from '../../services/aiConsent';
-import { color, layout, space, type } from '../../theme/tokens';
-import AiButton from './AiButton';
+import { color, space, type } from '../../theme/tokens';
+import Button from '../ui/Button';
+import Screen from '../ui/Screen';
+import { LoadingState } from '../ui/States';
 import PilotMessage from './PilotMessage';
 
 /**
@@ -28,7 +30,7 @@ export default function AiConsentGate({ children }: { children: React.ReactNode 
 
   if (consent === 'given') return <>{children}</>;
   if (consent === 'loading') {
-    return <View style={styles.centered}><ActivityIndicator color={color.primary} size="large" /></View>;
+    return <Screen><LoadingState /></Screen>;
   }
 
   const accept = () => {
@@ -37,22 +39,22 @@ export default function AiConsentGate({ children }: { children: React.ReactNode 
   };
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <PilotMessage text={t('ai.consentHello')} />
-      <Text style={styles.title}>{t('ai.consentTitle')}</Text>
-      <Text style={styles.body}>{t('ai.consentWhat')}</Text>
-      <Text style={styles.body}>{t('ai.consentData')}</Text>
-      <Text style={styles.body}>{t('ai.consentCare')}</Text>
-      <AiButton label={t('ai.consentAccept')} onPress={accept} />
-      <AiButton label={t('ai.consentDecline')} variant="ghost" onPress={() => navigation.goBack()} />
-    </ScrollView>
+    <Screen form>
+      <View style={styles.content}>
+        <PilotMessage text={t('ai.consentHello')} />
+        <Text style={styles.title} accessibilityRole="header">{t('ai.consentTitle')}</Text>
+        <Text style={styles.body}>{t('ai.consentWhat')}</Text>
+        <Text style={styles.body}>{t('ai.consentData')}</Text>
+        <Text style={styles.body}>{t('ai.consentCare')}</Text>
+        <Button label={t('ai.consentAccept')} onPress={accept} />
+        <Button label={t('ai.consentDecline')} variant="ghost" onPress={() => navigation.goBack()} />
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: color.surface },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surface },
-  content: { paddingHorizontal: layout.screenPaddingH, paddingVertical: space.xl, gap: space.md },
+  content: { gap: space.md },
   title: { ...type.h2, color: color.ink },
   body: { ...type.body, color: color.ink2 },
 });

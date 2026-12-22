@@ -51,7 +51,6 @@ export default function CreateTripScreen({ navigation }: Props) {
 
   return (
     <Screen form>
-      <Text style={styles.title} accessibilityRole="header">{t('createTrip.title')}</Text>
       <Text style={styles.subtitle}>{t('createTrip.subtitle')}</Text>
 
       <Controller
@@ -118,7 +117,6 @@ export default function CreateTripScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  title: { ...type.display, color: color.ink, marginBottom: space.xxs },
   subtitle: { ...type.body, color: color.ink2, marginBottom: space.xl },
   cancel: { marginTop: space.sm },
 });

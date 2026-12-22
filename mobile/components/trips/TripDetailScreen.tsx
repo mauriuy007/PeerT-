@@ -3,14 +3,14 @@ import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { Calendar, ChevronRight, MapPin, Plus, Sparkles, Users, X } from 'lucide-react-native';
+import { Plus, Sparkles, X } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
 import { tripsApi, TripDetail, TripDestination } from '../../services/api';
-import { formatDateRange } from '../../i18n/format';
 import Screen from '../ui/Screen';
 import Button from '../ui/Button';
-import Card from '../ui/Card';
+import BoardRow from '../ui/BoardRow';
+import TripBoard from './TripBoard';
 import { EmptyState, ErrorState, LoadingState } from '../ui/States';
 import { color, layout, radius, space, type } from '../../theme/tokens';
 
@@ -82,33 +82,13 @@ export default function TripDetailScreen({ route, navigation }: Props) {
       label={t('pilot.open')}
       onPress={() => navigation.navigate('Recommendations', { tripId })}
       icon={Sparkles}
-      variant="text"
+      variant="ghost"
     />
   );
 
   const header = (
     <View>
-      <View style={styles.header}>
-        <Text style={styles.title} accessibilityRole="header">{trip.name}</Text>
-        <View style={styles.meta}>
-          <Calendar color={color.ink2} size={18} strokeWidth={layout.iconStroke} />
-          <Text style={styles.metaText}>
-            {formatDateRange(trip.startDate, trip.endDate)}
-          </Text>
-        </View>
-        <Pressable
-          onPress={() => navigation.navigate('Travellers', { tripId })}
-          accessibilityRole="button"
-          accessibilityHint={t('travellers.headerTitle')}
-          style={({ pressed }) => [styles.meta, styles.travellersLink, pressed && styles.linkPressed]}
-        >
-          <Users color={color.secondaryButton} size={18} strokeWidth={layout.iconStroke} />
-          <Text style={[styles.metaText, styles.linkText]}>
-            {t('home.participantCount', { count: trip.participants.length })}
-          </Text>
-          <ChevronRight color={color.secondaryButton} size={18} strokeWidth={layout.iconStroke} />
-        </Pressable>
-      </View>
+      <TripBoard trip={trip} onPressTravellers={() => navigation.navigate('Travellers', { tripId })} />
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle} accessibilityRole="header">{t('tripDetail.destinations')}</Text>
@@ -127,14 +107,13 @@ export default function TripDetailScreen({ route, navigation }: Props) {
         <>
           {header}
           <EmptyState
-            icon={MapPin}
             title={t('tripDetail.emptyTitle')}
             subtitle={t('tripDetail.emptySubtitle')}
             action={(
-              <>
+              <View style={styles.actions}>
                 <Button label={t('tripDetail.addDestination')} onPress={goAdd} icon={Plus} />
                 {pilotButton}
-              </>
+              </View>
             )}
           />
         </>
@@ -145,42 +124,43 @@ export default function TripDetailScreen({ route, navigation }: Props) {
           ListHeaderComponent={header}
           contentContainerStyle={styles.listContent}
           ListFooterComponent={
-            <View style={styles.footer}>
-              <Button label={t('tripDetail.addDestination')} onPress={goAdd} icon={Plus} variant="ghost" />
+            <View style={[styles.footer, styles.actions]}>
+              <Button label={t('tripDetail.addDestination')} onPress={goAdd} icon={Plus} />
               {pilotButton}
             </View>
           }
           renderItem={({ item }) => {
-            const { city, country } = item.destination;
+            const { city, country, countryCode } = item.destination;
             const addedBy = item.addedById === userId
               ? t('tripDetail.addedByYou')
               : item.addedBy
                 ? t('tripDetail.addedBy', { name: item.addedBy.name })
                 : t('tripDetail.addedByFormer');
             return (
-              <Card accessibilityLabel={`${city}, ${country}. ${addedBy}`} style={styles.card}>
-                <View style={styles.destRow}>
-                  <View style={styles.pinChip}>
-                    <MapPin color={color.primary} size={layout.iconSize} strokeWidth={layout.iconStroke} />
+              <BoardRow
+                lead={(
+                  <View style={styles.code} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    <Text style={styles.codeText} allowFontScaling={false}>{countryCode.toUpperCase()}</Text>
                   </View>
-                  <View style={styles.destText}>
-                    <Text style={styles.cardTitle}>{city}</Text>
-                    <Text style={styles.cardSubtitle}>{country}</Text>
-                    <Text style={styles.addedBy}>{addedBy}</Text>
-                  </View>
-                  {canRemove(item) ? (
-                    <Pressable
-                      onPress={() => confirmRemove(item)}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('tripDetail.removeA11y', { city })}
-                      hitSlop={8}
-                      style={({ pressed }) => [styles.removeButton, pressed && styles.removePressed]}
-                    >
-                      <X color={color.ink2} size={20} strokeWidth={layout.iconStroke} />
-                    </Pressable>
-                  ) : null}
+                )}
+                trailing={canRemove(item) ? (
+                  <Pressable
+                    onPress={() => confirmRemove(item)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('tripDetail.removeA11y', { city })}
+                    hitSlop={8}
+                    style={({ pressed }) => [styles.removeButton, pressed && styles.removePressed]}
+                  >
+                    <X color={color.ink} size={20} strokeWidth={layout.iconStroke} />
+                  </Pressable>
+                ) : null}
+              >
+                <View accessible accessibilityLabel={`${city}, ${country}. ${addedBy}`} style={styles.destText}>
+                  <Text style={styles.cardTitle}>{city}</Text>
+                  <Text style={styles.cardSubtitle}>{country}</Text>
+                  <Text style={styles.cardSubtitle}>{addedBy}</Text>
                 </View>
-              </Card>
+              </BoardRow>
             );
           }}
         />
@@ -190,18 +170,6 @@ export default function TripDetailScreen({ route, navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: layout.screenPaddingH, paddingTop: space.md, gap: space.xs },
-  title: { ...type.display, color: color.ink, marginBottom: space.xxs },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  metaText: { ...type.caption, color: color.ink2, flexShrink: 1 },
-  travellersLink: {
-    alignSelf: 'flex-start',
-    minHeight: layout.minTouchTarget,
-    paddingRight: space.xs,
-    borderRadius: radius.sm,
-  },
-  linkPressed: { backgroundColor: color.secondaryTint },
-  linkText: { color: color.secondaryButton, fontWeight: '600' },
   sectionHeader: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -214,26 +182,32 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { ...type.h2, color: color.ink },
   sectionCount: { ...type.caption, color: color.ink2 },
+  actions: { gap: space.sm },
   listContent: { paddingBottom: space.xl },
-  card: { marginHorizontal: layout.screenPaddingH },
-  footer: { paddingHorizontal: layout.screenPaddingH, paddingTop: space.xxs },
-  destRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  pinChip: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: color.primaryTint,
-    alignItems: 'center',
-    justifyContent: 'center',
+  footer: {
+    width: '100%',
+    maxWidth: layout.maxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: layout.screenPaddingH,
+    paddingTop: space.lg,
   },
-  destText: { flex: 1, gap: space.xxs },
+  // Country code as an airport-style sign
+  code: {
+    alignSelf: 'flex-start',
+    minWidth: 48,
+    paddingVertical: space.xs,
+    borderRadius: radius.sm,
+    backgroundColor: color.flap,
+    alignItems: 'center',
+  },
+  codeText: { ...type.h3, color: color.onFlap },
+  destText: { gap: space.xxs },
   cardTitle: { ...type.h3, color: color.ink },
   cardSubtitle: { ...type.caption, color: color.ink2 },
-  addedBy: { ...type.caption, color: color.ink2, fontStyle: 'italic' },
   removeButton: {
     width: layout.minTouchTarget,
     height: layout.minTouchTarget,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },

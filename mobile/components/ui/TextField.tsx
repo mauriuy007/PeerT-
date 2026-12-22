@@ -7,7 +7,7 @@ type Props = TextInputProps & {
   error?: string;
 };
 
-/** Labelled input: rest = panel bg + 1px border; focus = white bg + 2px teal (spec §4). */
+/** Labelled input: white field, grey outline at rest, ink outline on focus. */
 export default function TextField({ label, error, style, onFocus, onBlur, ...rest }: Props) {
   const [focused, setFocused] = useState(false);
 
@@ -32,17 +32,20 @@ export const fieldStyles = StyleSheet.create({
   label: { ...type.label, color: color.ink, marginBottom: space.xs },
   input: {
     ...type.body,
+    // A line height clips descenders in iOS single-line inputs.
+    lineHeight: undefined,
     minHeight: layout.controlHeight,
-    backgroundColor: color.panel,
+    backgroundColor: color.card,
     borderWidth: 1,
-    borderColor: color.border,
+    borderColor: color.controlBorder,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     color: color.ink,
   },
-  focused: { backgroundColor: color.card, borderWidth: 2, borderColor: color.secondary },
-  invalid: { borderColor: color.error },
+  // The outline thickens the border without moving the text.
+  focused: { borderColor: color.focus, outlineColor: color.focus, outlineStyle: 'solid', outlineWidth: 1 },
+  invalid: { borderColor: color.error, outlineColor: color.error },
   error: { ...type.caption, color: color.error, marginTop: space.xxs },
 });
 

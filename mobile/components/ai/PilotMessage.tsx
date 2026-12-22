@@ -3,8 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import PilotBadge from '../PilotBadge';
 import { color, radius, space, type } from '../../theme/tokens';
 
-// The badge's drawing fills under half of its box, so this renders a ~30 px head.
-const AVATAR_SIZE = 72;
+const AVATAR_SIZE = 40;
 
 type Props = {
   text: string;
@@ -18,7 +17,7 @@ export default function PilotMessage({ text, busy = false }: Props) {
     <View style={styles.row} accessibilityLiveRegion="polite">
       <PilotBadge size={AVATAR_SIZE} />
       <View style={styles.bubble}>
-        {busy && <ActivityIndicator color={color.primary} />}
+        {busy && <ActivityIndicator color={color.ink} />}
         <Text style={styles.text}>{text}</Text>
       </View>
     </View>
@@ -32,9 +31,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
-    backgroundColor: color.panel,
-    borderRadius: radius.lg,
-    borderBottomStartRadius: radius.xs,
+    backgroundColor: color.card,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },

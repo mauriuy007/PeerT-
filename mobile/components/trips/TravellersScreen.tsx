@@ -11,11 +11,10 @@ import { formatInviteCode, initials, joinLink } from '../../utils/invites';
 import { EMAIL_RE } from '../auth/LoginForm';
 import Screen from '../ui/Screen';
 import Button from '../ui/Button';
-import Card from '../ui/Card';
 import TextField from '../ui/TextField';
 import { ErrorState, LoadingState } from '../ui/States';
 import { emailLanguage } from '../../i18n';
-import { color, layout, radius, space, type, voteBarColor } from '../../theme/tokens';
+import { color, layout, radius, space, type } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Travellers'>;
 
@@ -184,15 +183,20 @@ export default function TravellersScreen({ route, navigation }: Props) {
         const isMe = p.userId === userId;
         const canRemove = isOwner && !isMe && p.role !== 'OWNER';
         return (
-          <View key={p.id} style={styles.personRow} accessible accessibilityLabel={[
-            name, isMe ? t('travellers.you') : null, p.role === 'OWNER' ? t('travellers.owner') : null,
-          ].filter(Boolean).join(', ')}>
-            <View style={[styles.avatar, { backgroundColor: voteBarColor(p.userId) }]}>
+          <View key={p.id} style={styles.personRow}>
+            <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <Text style={styles.avatarText}>{initials(p.user.name, p.user.lastName)}</Text>
             </View>
-            <View style={styles.personText}>
+            {/* The label sits on the text, not the row, so the remove button stays reachable. */}
+            <View
+              style={styles.personText}
+              accessible
+              accessibilityLabel={[
+                name, isMe ? t('travellers.you') : null, p.role === 'OWNER' ? t('travellers.owner') : null,
+              ].filter(Boolean).join(', ')}
+            >
               <Text style={styles.personName}>
-                {name}{isMe ? <Text style={styles.you}>{`  ·  ${t('travellers.you')}`}</Text> : null}
+                {name}{isMe ? <Text style={styles.you}>{` (${t('travellers.you')})`}</Text> : null}
               </Text>
               {p.role === 'OWNER' ? (
                 <View style={styles.badge}><Text style={styles.badgeText}>{t('travellers.owner')}</Text></View>
@@ -238,7 +242,7 @@ export default function TravellersScreen({ route, navigation }: Props) {
 
       <Text style={styles.sectionTitle} accessibilityRole="header">{t('travellers.inviteTitle')}</Text>
 
-      <Card>
+      <View style={styles.codePanel}>
         <Text style={styles.codeLabel}>{t('travellers.codeLabel')}</Text>
         <Text style={styles.code} selectable accessibilityLabel={code.split('').join(' ')}>{code}</Text>
         <Text style={styles.meta}>{t('travellers.codeHint')}</Text>
@@ -246,7 +250,7 @@ export default function TravellersScreen({ route, navigation }: Props) {
         {isOwner ? (
           <Button label={t('travellers.resetCode')} onPress={resetCode} icon={RotateCw} variant="text" />
         ) : null}
-      </Card>
+      </View>
 
       <TextField
         label={t('travellers.emailLabel')}
@@ -280,45 +284,55 @@ function IconButton({ label, onPress }: { label: string; onPress: () => void }) 
       hitSlop={8}
       style={({ pressed }) => [styles.iconButton, pressed && styles.iconPressed]}
     >
-      <X color={color.ink2} size={20} strokeWidth={layout.iconStroke} />
+      <X color={color.ink} size={20} strokeWidth={layout.iconStroke} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  // The trip code, like a boarding gate sign
+  codePanel: {
+    backgroundColor: color.card,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: radius.md,
+    padding: space.md,
+    marginBottom: space.lg,
+  },
   title: { ...type.display, color: color.ink, marginBottom: space.xxs },
   subtitle: { ...type.body, color: color.ink2, marginBottom: space.lg },
   sectionTitle: { ...type.h2, color: color.ink, marginTop: space.xl, marginBottom: space.sm },
-  personRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.xs },
+  personRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, paddingVertical: space.xs, borderBottomWidth: 1, borderBottomColor: color.border },
   avatar: {
     width: 44,
     height: 44,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
+    backgroundColor: color.flap,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pendingAvatar: { backgroundColor: color.panel, borderWidth: 1, borderColor: color.border, borderStyle: 'dashed' },
-  avatarText: { ...type.h3, color: color.ink },
+  pendingAvatar: { backgroundColor: color.panel, borderWidth: 1, borderColor: color.controlBorder, borderStyle: 'dashed' },
+  avatarText: { ...type.h3, color: color.onFlap },
   personText: { flex: 1, gap: space.xxs, alignItems: 'flex-start' },
   personName: { ...type.bodyStrong, color: color.ink },
   you: { ...type.body, color: color.ink2 },
   meta: { ...type.caption, color: color.ink2 },
   badge: {
     backgroundColor: color.accentTint,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     paddingHorizontal: space.xs,
     paddingVertical: 2,
   },
-  badgeText: { ...type.caption, color: color.accentInk, fontWeight: '600' },
+  badgeText: { ...type.caption, color: color.accentInk, fontWeight: '700' },
   codeLabel: { ...type.label, color: color.ink2 },
   code: { ...type.display, color: color.ink, letterSpacing: 2, marginVertical: space.xs },
   cardButton: { marginTop: space.md },
-  notice: { ...type.caption, color: color.secondaryButton, marginTop: space.sm },
+  notice: { ...type.body, color: color.successInk, marginTop: space.sm },
   leave: { marginTop: space.xl },
   iconButton: {
     width: layout.minTouchTarget,
     height: layout.minTouchTarget,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },

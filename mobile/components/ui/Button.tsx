@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle,
 } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';
-import { color, layout, radius, space, type } from '../../theme/tokens';
+import { color, focusRing, layout, radius, space, type } from '../../theme/tokens';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'text';
 
@@ -20,26 +20,33 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-// Contrast rules from the spec: Coral buttons use Ink text (white fails AA);
-// filled teal buttons use the darker #007D73 with white text.
 const VARIANTS: Record<Variant, { bg: string; bgPressed: string; fg: string; border?: string }> = {
-  primary: { bg: color.primary, bgPressed: color.primaryPress, fg: color.ink },
-  secondary: { bg: color.secondaryButton, bgPressed: color.secondaryButton, fg: color.white },
-  ghost: { bg: 'transparent', bgPressed: color.secondaryTint, fg: color.secondaryButton, border: color.secondary },
-  text: { bg: 'transparent', bgPressed: color.secondaryTint, fg: color.secondaryButton },
+  primary: { bg: color.action, bgPressed: color.actionPress, fg: color.onAction },
+  secondary: { bg: color.signal, bgPressed: color.signalPress, fg: color.onSignal },
+  ghost: { bg: 'transparent', bgPressed: color.panel, fg: color.ink, border: color.ink },
+  text: { bg: 'transparent', bgPressed: color.panel, fg: color.ink },
 };
 
 export default function Button({
   label, onPress, variant = 'primary', icon: Icon, loading = false, disabled = false,
   fullWidth = true, accessibilityHint, style,
 }: Props) {
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const v = VARIANTS[variant];
   const inactive = disabled || loading;
+  // A loading button keeps its colours; a disabled one has its own readable pair.
+  const filled = variant === 'primary' || variant === 'secondary';
+  const fg = disabled ? color.onDisabled : v.fg;
 
   return (
     <Pressable
       onPress={onPress}
       disabled={inactive}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
@@ -48,18 +55,20 @@ export default function Button({
         styles.base,
         variant === 'text' && styles.textVariant,
         fullWidth ? styles.fullWidth : styles.inline,
-        { backgroundColor: pressed ? v.bgPressed : v.bg },
+        { backgroundColor: pressed || hovered ? v.bgPressed : v.bg },
         v.border ? { borderWidth: 2, borderColor: v.border } : null,
-        inactive && styles.inactive,
+        disabled && filled && styles.disabledFill,
+        disabled && !!v.border && styles.disabledBorder,
+        focused && focusRing,
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={v.fg} />
+        <ActivityIndicator color={fg} />
       ) : (
         <View style={styles.content}>
-          {Icon ? <Icon color={v.fg} size={20} strokeWidth={layout.iconStroke} /> : null}
-          <Text style={[styles.label, { color: v.fg }]}>{label}</Text>
+          {Icon ? <Icon color={fg} size={20} strokeWidth={layout.iconStroke} /> : null}
+          <Text style={[styles.label, { color: fg }]}>{label}</Text>
         </View>
       )}
     </Pressable>
@@ -78,7 +87,8 @@ const styles = StyleSheet.create({
   textVariant: { minHeight: layout.minTouchTarget, paddingHorizontal: space.sm },
   fullWidth: { alignSelf: 'stretch' },
   inline: { alignSelf: 'flex-start' },
-  inactive: { opacity: 0.6 },
+  disabledFill: { backgroundColor: color.disabled },
+  disabledBorder: { borderColor: color.controlBorder },
   content: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
   label: { ...type.button, textAlign: 'center', flexShrink: 1 },
 });

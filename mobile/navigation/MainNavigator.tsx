@@ -37,7 +37,7 @@ function LogoutButton() {
       hitSlop={space.sm}
       style={styles.logout}
     >
-      <LogOut color={color.secondaryButton} size={20} strokeWidth={layout.iconStroke} />
+      <LogOut color={color.onSignal} size={20} strokeWidth={layout.iconStroke} />
       <Text style={styles.logoutText}>{t('auth.logout.button')}</Text>
     </Pressable>
   );
@@ -53,7 +53,7 @@ function HelpButton({ onPress }: { onPress: () => void }) {
       hitSlop={space.sm}
       style={styles.logout}
     >
-      <CircleHelp color={color.secondaryButton} size={20} strokeWidth={layout.iconStroke} />
+      <CircleHelp color={color.onSignal} size={20} strokeWidth={layout.iconStroke} />
       <Text style={styles.logoutText}>{t('support.open')}</Text>
     </Pressable>
   );
@@ -65,9 +65,9 @@ export default function MainNavigator() {
     <Stack.Navigator
       initialRouteName="Home"
       screenOptions={{
-        headerTintColor: color.ink,
-        headerStyle: { backgroundColor: color.surface },
-        headerTitleStyle: { ...type.h3, color: color.ink },
+        headerTintColor: color.onSignal,
+        headerStyle: { backgroundColor: color.signal },
+        headerTitleStyle: { fontFamily: type.h3.fontFamily, fontSize: type.h3.fontSize, fontWeight: '700', color: color.onSignal },
         headerShadowVisible: false,
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: color.surface },
@@ -103,6 +103,6 @@ export default function MainNavigator() {
 }
 
 const styles = StyleSheet.create({
-  logout: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, minHeight: 44 },
-  logoutText: { ...type.bodyStrong, color: color.secondaryButton },
+  logout: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, minHeight: 44, paddingHorizontal: space.xxs },
+  logoutText: { ...type.bodyStrong, color: color.onSignal },
 });

@@ -1,14 +1,17 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { AlertCircle, RotateCw, type LucideIcon } from 'lucide-react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AlertCircle, RotateCw } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
+import Pilot from '../pilot/Pilot';
 import Button from './Button';
 import { color, layout, radius, space, type } from '../../theme/tokens';
 
 export function LoadingState() {
+  const { t } = useTranslation();
   return (
-    <View style={styles.centered} accessibilityRole="progressbar">
-      <ActivityIndicator color={color.primary} size="large" />
+    <View style={styles.centered} accessible accessibilityRole="progressbar" accessibilityLabel={t('common.loading')}>
+      <Pilot mood="loading" />
+      <Text style={styles.message}>{t('common.loading')}</Text>
     </View>
   );
 }
@@ -16,31 +19,29 @@ export function LoadingState() {
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   const { t } = useTranslation();
   return (
-    <View style={styles.centered}>
-      <AlertCircle color={color.error} size={32} strokeWidth={layout.iconStroke} />
-      <Text style={styles.errorText}>{message}</Text>
-      <Button label={t('common.retry')} onPress={onRetry} variant="ghost" icon={RotateCw} fullWidth={false} />
-    </View>
+    <ScrollView contentContainerStyle={styles.centered}>
+      <Pilot mood="error" />
+      <Text style={styles.message} accessibilityRole="alert">{message}</Text>
+      <Button label={t('common.retry')} onPress={onRetry} variant="ghost" icon={RotateCw} fullWidth={false} style={styles.retry} />
+    </ScrollView>
   );
 }
 
 type EmptyProps = {
-  icon: LucideIcon;
   title: string;
   subtitle: string;
   action?: React.ReactNode;
 };
 
-export function EmptyState({ icon: Icon, title, subtitle, action }: EmptyProps) {
+/** Scrolls, so large text never pushes the action off a short screen. */
+export function EmptyState({ title, subtitle, action }: EmptyProps) {
   return (
-    <View style={styles.centered}>
-      <View style={styles.iconChip}>
-        <Icon color={color.primary} size={32} strokeWidth={layout.iconStroke} />
-      </View>
-      <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.emptySubtitle}>{subtitle}</Text>
+    <ScrollView contentContainerStyle={styles.centered}>
+      <Pilot mood="empty" />
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.subtitle}>{subtitle}</Text>
       {action ? <View style={styles.action}>{action}</View> : null}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -57,25 +58,18 @@ export function FormError({ message }: { message: string }) {
 
 const styles = StyleSheet.create({
   centered: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: space.xxl,
-    gap: space.sm,
+    paddingVertical: space.xl,
+    gap: space.xs,
   },
-  errorText: { ...type.body, color: color.ink, textAlign: 'center' },
-  iconChip: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.pill,
-    backgroundColor: color.primaryTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: space.xs,
-  },
-  emptyTitle: { ...type.h3, color: color.ink, textAlign: 'center' },
-  emptySubtitle: { ...type.body, color: color.ink2, textAlign: 'center' },
-  action: { marginTop: space.sm, alignSelf: 'stretch' },
+  message: { ...type.body, color: color.ink, textAlign: 'center' },
+  retry: { alignSelf: 'center', marginTop: space.sm },
+  title: { ...type.h2, color: color.ink, textAlign: 'center', marginTop: space.xs },
+  subtitle: { ...type.body, color: color.ink2, textAlign: 'center' },
+  action: { marginTop: space.md, alignSelf: 'stretch', maxWidth: layout.maxContentWidth },
   formError: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -85,5 +79,5 @@ const styles = StyleSheet.create({
     padding: space.sm,
     marginBottom: space.md,
   },
-  formErrorText: { ...type.caption, color: color.ink, flex: 1 },
+  formErrorText: { ...type.body, color: color.ink, flex: 1 },
 });

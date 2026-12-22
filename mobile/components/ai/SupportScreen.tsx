@@ -9,7 +9,8 @@ import { useSession } from '../../context/SessionContext';
 import { supportApi } from '../../services/api';
 import { aiErrorMessage } from '../../services/aiErrors';
 import { color, layout, radius, space, type } from '../../theme/tokens';
-import AiButton from './AiButton';
+import Button from '../ui/Button';
+import { fieldStyles } from '../ui/TextField';
 import AiConsentGate from './AiConsentGate';
 import PilotMessage from './PilotMessage';
 
@@ -31,6 +32,7 @@ function SupportChat() {
   const [conversationId, setConversationId] = useState<number>();
   const [items, setItems] = useState<ChatItem[]>([]);
   const [draft, setDraft] = useState('');
+  const [focused, setFocused] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
@@ -85,10 +87,13 @@ function SupportChat() {
             );
           }}
         />
-        {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
-        <View style={styles.composer}>
+        <View style={styles.dock}>
+          {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+          <View style={styles.composer}>
           <TextInput
-            style={styles.input}
+            style={[fieldStyles.input, styles.input, focused && fieldStyles.focused]}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             value={draft}
             onChangeText={setDraft}
             maxLength={2000}
@@ -97,7 +102,8 @@ function SupportChat() {
             placeholderTextColor={color.inkMuted}
             accessibilityLabel={t('support.placeholder')}
           />
-          <AiButton label={t('support.send')} onPress={send} disabled={sending || !draft.trim()} />
+          <Button label={t('support.send')} onPress={send} fullWidth={false} disabled={sending || !draft.trim()} />
+          </View>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -106,17 +112,23 @@ function SupportChat() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.surface },
-  listContent: { paddingHorizontal: layout.screenPaddingH, paddingVertical: space.lg, gap: space.sm },
+  listContent: {
+    width: '100%',
+    maxWidth: layout.maxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: layout.screenPaddingH,
+    paddingVertical: space.lg,
+    gap: space.sm,
+  },
   userBubble: {
     alignSelf: 'flex-end',
     marginStart: space.xxxl,
-    backgroundColor: color.secondaryTint,
-    borderRadius: radius.lg,
-    borderBottomEndRadius: radius.xs,
+    backgroundColor: color.action,
+    borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },
-  userText: { ...type.body, color: color.ink },
+  userText: { ...type.body, color: color.onAction },
   notice: {
     ...type.caption,
     color: color.successInk,
@@ -125,28 +137,18 @@ const styles = StyleSheet.create({
     padding: space.sm,
     textAlign: 'center',
   },
-  error: { ...type.caption, color: color.error, paddingHorizontal: layout.screenPaddingH, paddingBottom: space.xs },
+  // Full-width bar; its content keeps to the same column as the chat.
+  dock: { borderTopWidth: 1, borderTopColor: color.border, backgroundColor: color.surface },
+  error: { ...type.caption, color: color.error, paddingHorizontal: layout.screenPaddingH, paddingTop: space.sm, alignSelf: 'center' },
   composer: {
+    width: '100%',
+    maxWidth: layout.maxContentWidth,
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: space.xs,
     paddingHorizontal: layout.screenPaddingH,
     paddingVertical: space.sm,
-    borderTopWidth: 1,
-    borderTopColor: color.border,
   },
-  input: {
-    ...type.body,
-    lineHeight: undefined,
-    flex: 1,
-    minHeight: layout.controlHeight,
-    maxHeight: layout.controlHeight * 2.5,
-    color: color.ink,
-    backgroundColor: color.panel,
-    borderWidth: 1,
-    borderColor: color.border,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-  },
+  input: { flex: 1, maxHeight: layout.controlHeight * 2.5 },
 });

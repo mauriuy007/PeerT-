@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import {
-  KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
+  KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useTranslation } from 'react-i18next';
+import { Check, Plus, Sparkles } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
 import {
@@ -14,8 +15,10 @@ import {
 } from '../../services/api';
 import { aiErrorMessage } from '../../services/aiErrors';
 import { addDestinationToTrip } from '../../services/tripDestinations';
-import { color, elevation, layout, radius, space, type } from '../../theme/tokens';
-import AiButton from './AiButton';
+import { color, layout, radius, space, type } from '../../theme/tokens';
+import Button from '../ui/Button';
+import { FormError } from '../ui/States';
+import TextField from '../ui/TextField';
 import AiConsentGate from './AiConsentGate';
 import PilotMessage from './PilotMessage';
 
@@ -77,7 +80,7 @@ function Recommendations({ tripId }: { tripId: number }) {
                 <RecommendationCard key={`${item.city}-${item.countryCode}`} item={item} tripId={tripId} />
               ))}
               <Text style={styles.caption}>{t('pilot.disclaimer')}</Text>
-              <AiButton variant="ghost" label={t('pilot.changePreferences')} onPress={() => setResult(null)} />
+              <Button variant="ghost" label={t('pilot.changePreferences')} onPress={() => setResult(null)} />
             </>
           ) : (
             <>
@@ -109,31 +112,26 @@ function Recommendations({ tripId }: { tripId: number }) {
                 ))}
               </View>
 
-              <Text style={styles.label}>{t('pilot.origin')}</Text>
-              <TextInput
-                style={styles.input}
-                value={origin}
-                onChangeText={setOrigin}
-                maxLength={100}
-                placeholder={t('pilot.originPlaceholder')}
-                placeholderTextColor={color.inkMuted}
-                accessibilityLabel={t('pilot.origin')}
-              />
-
-              <Text style={styles.label}>{t('pilot.note')}</Text>
-              <TextInput
-                style={[styles.input, styles.multiline]}
-                value={note}
-                onChangeText={setNote}
-                maxLength={300}
-                multiline
-                placeholder={t('pilot.notePlaceholder')}
-                placeholderTextColor={color.inkMuted}
-                accessibilityLabel={t('pilot.note')}
-              />
-
-              {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
-              <AiButton label={t('pilot.ask')} onPress={ask} />
+              <View>
+                <TextField
+                  label={t('pilot.origin')}
+                  value={origin}
+                  onChangeText={setOrigin}
+                  maxLength={100}
+                  placeholder={t('pilot.originPlaceholder')}
+                />
+                <TextField
+                  label={t('pilot.note')}
+                  style={styles.multiline}
+                  value={note}
+                  onChangeText={setNote}
+                  maxLength={300}
+                  multiline
+                  placeholder={t('pilot.notePlaceholder')}
+                />
+                <FormError message={error} />
+                <Button label={t('pilot.ask')} onPress={ask} icon={Sparkles} />
+              </View>
             </>
           )}
         </ScrollView>
@@ -151,16 +149,16 @@ type ChipProps = {
 
 function Chip({ label, selected, onPress, role }: ChipProps) {
   return (
-    <TouchableOpacity
-      style={[styles.chip, selected && styles.chipSelected]}
+    <Pressable
+      style={({ pressed }) => [styles.chip, pressed && styles.chipPressed, selected && styles.chipSelected]}
       onPress={onPress}
-      activeOpacity={0.85}
       accessibilityRole={role}
       accessibilityLabel={label}
-      accessibilityState={{ checked: selected }}
+      aria-checked={selected}
     >
-      <Text style={styles.chipText}>{label}</Text>
-    </TouchableOpacity>
+      {selected ? <Check color={color.onAction} size={18} strokeWidth={layout.iconStroke} /> : null}
+      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -189,9 +187,10 @@ function RecommendationCard({ item, tripId }: { item: Recommendation; tripId: nu
       <Text style={styles.bestFor}>{item.bestFor}</Text>
       <Text style={styles.cardBody}>{item.reason}</Text>
       <Text style={styles.caption}>{t('pilot.tradeoff', { text: item.tradeoff })}</Text>
-      {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
-      <AiButton
+      <FormError message={error} />
+      <Button
         label={state === 'added' ? t('pilot.added') : t('pilot.add')}
+        icon={state === 'added' ? Check : Plus}
         onPress={add}
         loading={state === 'adding'}
         disabled={state === 'added'}
@@ -202,45 +201,43 @@ function RecommendationCard({ item, tripId }: { item: Recommendation; tripId: nu
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.surface },
-  content: { paddingHorizontal: layout.screenPaddingH, paddingVertical: space.lg, gap: space.sm },
+  content: {
+    width: '100%',
+    maxWidth: layout.maxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: layout.screenPaddingH,
+    paddingTop: space.lg,
+    paddingBottom: space.xxxl,
+    gap: space.sm,
+  },
   label: { ...type.label, color: color.ink, marginTop: space.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginBottom: space.xs },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xxs,
     minHeight: layout.minTouchTarget,
-    justifyContent: 'center',
     paddingHorizontal: space.md,
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: color.border,
+    borderColor: color.controlBorder,
     backgroundColor: color.card,
   },
-  chipSelected: { borderColor: color.secondary, backgroundColor: color.secondaryTint },
+  chipPressed: { backgroundColor: color.panel },
+  chipSelected: { borderColor: color.action, backgroundColor: color.action },
   chipText: { ...type.body, color: color.ink },
-  input: {
-    ...type.body,
-    lineHeight: undefined,
-    minHeight: layout.controlHeight,
-    color: color.ink,
-    backgroundColor: color.panel,
+  chipTextSelected: { ...type.bodyStrong, color: color.onAction },
+  multiline: { minHeight: layout.controlHeight * 2, textAlignVertical: 'top' },
+  card: {
+    backgroundColor: color.card,
     borderWidth: 1,
     borderColor: color.border,
     borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-  },
-  multiline: { minHeight: layout.controlHeight * 2, textAlignVertical: 'top' },
-  card: {
-    ...elevation.card,
-    backgroundColor: color.card,
-    borderWidth: 1,
-    borderColor: color.border,
-    borderRadius: radius.lg,
-    padding: space.lg,
+    padding: space.md,
     gap: space.xs,
   },
-  cardTitle: { ...type.h3, color: color.ink },
-  bestFor: { ...type.bodyStrong, color: color.secondaryButton },
+  cardTitle: { ...type.h2, color: color.ink },
+  bestFor: { ...type.bodyStrong, color: color.ink },
   cardBody: { ...type.body, color: color.ink },
   caption: { ...type.caption, color: color.ink2 },
-  error: { ...type.caption, color: color.error },
 });

@@ -46,7 +46,6 @@ export default function JoinTripScreen({ route, navigation }: Props) {
 
   return (
     <Screen form>
-      <Text style={styles.title} accessibilityRole="header">{t('join.title')}</Text>
       <Text style={styles.subtitle}>{t('join.subtitle')}</Text>
 
       <TextField
@@ -70,7 +69,6 @@ export default function JoinTripScreen({ route, navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  title: { ...type.display, color: color.ink, marginBottom: space.xxs },
   subtitle: { ...type.body, color: color.ink2, marginBottom: space.xl },
   codeInput: { letterSpacing: 2 },
   cancel: { marginTop: space.sm },

@@ -1,16 +1,18 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Alert, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { Calendar, ChevronRight, KeyRound, Luggage, MailWarning, Plus, Users } from 'lucide-react-native';
+import { Check, KeyRound, MailWarning, Plus } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
 import { ApiError, invitesApi, MyInvite, tripsApi, Trip } from '../../services/api';
 import { formatDateRange } from '../../i18n/format';
 import Screen from '../ui/Screen';
 import Button from '../ui/Button';
-import Card from '../ui/Card';
+import BoardRow from '../ui/BoardRow';
+import TripBoard from './TripBoard';
+import { boardOrder, tripPhase } from './board';
 import { EmptyState, ErrorState, LoadingState } from '../ui/States';
 import { color, layout, space, type } from '../../theme/tokens';
 
@@ -87,29 +89,19 @@ export default function HomeScreen({ navigation }: Props) {
   };
 
   const invitesBlock = invites.length > 0 ? (
-    <View style={styles.invites}>
+    <View>
       <Text style={styles.sectionTitle} accessibilityRole="header">{t('home.invitesTitle')}</Text>
       {invites.map((invite) => {
         const from = t('home.inviteFrom', { name: invite.invitedBy.name });
         const dates = formatDateRange(invite.trip.startDate, invite.trip.endDate);
         return (
-          <Card key={invite.id} style={styles.inviteCard}>
-            <View accessible accessibilityLabel={`${from} ${invite.trip.name}, ${dates}`}>
-              <Text style={styles.inviteFrom}>{from}</Text>
-              <Text style={styles.cardTitle}>{invite.trip.name}</Text>
-              <View style={styles.meta}>
-                <Calendar color={color.ink2} size={18} strokeWidth={layout.iconStroke} />
-                <Text style={styles.metaText}>{dates}</Text>
-              </View>
+          <View key={invite.id} style={styles.invite}>
+            <View accessible accessibilityLabel={`${from} ${invite.trip.name}, ${dates}`} style={styles.inviteText}>
+              <Text style={styles.rowMeta}>{from}</Text>
+              <Text style={styles.rowTitle}>{invite.trip.name}</Text>
+              <Text style={styles.rowMeta}>{dates}</Text>
             </View>
             <View style={styles.inviteActions}>
-              <Button
-                label={t('home.decline')}
-                onPress={() => respond(invite, false)}
-                variant="text"
-                fullWidth={false}
-                disabled={busyInvite !== null}
-              />
               <Button
                 label={t('home.accept')}
                 onPress={() => respond(invite, true)}
@@ -117,34 +109,39 @@ export default function HomeScreen({ navigation }: Props) {
                 loading={busyInvite === invite.id}
                 disabled={busyInvite !== null}
               />
+              <Button
+                label={t('home.decline')}
+                onPress={() => respond(invite, false)}
+                variant="ghost"
+                fullWidth={false}
+                disabled={busyInvite !== null}
+              />
             </View>
-          </Card>
+          </View>
         );
       })}
     </View>
   ) : null;
 
-  const verifyCard = needsVerification ? (
-    <Card style={styles.verifyCard}>
+  // Until the email is verified the backend withholds invites: offer it here.
+  const verifyBlock = needsVerification ? (
+    <View style={styles.verify}>
       <View style={styles.verifyRow}>
         <MailWarning color={color.accentInk} size={layout.iconSize} strokeWidth={layout.iconStroke} />
-        <View style={styles.cardText}>
-          <Text style={styles.cardTitle}>{t('home.verifyTitle')}</Text>
-          <Text style={styles.metaText}>{t('home.verifySubtitle')}</Text>
+        <View style={styles.verifyText}>
+          <Text style={styles.rowTitle}>{t('home.verifyTitle')}</Text>
+          <Text style={styles.rowMeta}>{t('home.verifySubtitle')}</Text>
         </View>
       </View>
       <Button
         label={t('home.verifyAction')}
         onPress={() => navigation.navigate('VerifyEmail')}
-        variant="secondary"
-        style={styles.verifyButton}
+        fullWidth={false}
       />
-    </Card>
+    </View>
   ) : null;
 
-  const listHeader = verifyCard || invitesBlock ? <>{verifyCard}{invitesBlock}</> : null;
-
-  const joinButton = <Button label={t('home.joinWithCode')} onPress={goJoin} icon={KeyRound} variant="text" />;
+  const joinButton = <Button label={t('home.joinWithCode')} onPress={goJoin} icon={KeyRound} variant="ghost" />;
 
   let body: React.ReactNode;
   if (loading) {
@@ -154,13 +151,13 @@ export default function HomeScreen({ navigation }: Props) {
   } else if (trips.length === 0) {
     body = (
       <>
-        {listHeader ? <View style={styles.listContent}>{listHeader}</View> : null}
+        {verifyBlock}
+        {invitesBlock}
         <EmptyState
-          icon={Luggage}
           title={t('home.emptyTitle')}
           subtitle={t('home.emptySubtitle')}
           action={(
-            <View style={styles.emptyActions}>
+            <View style={styles.actions}>
               <Button label={t('home.createTrip')} onPress={goCreate} icon={Plus} />
               {joinButton}
             </View>
@@ -169,77 +166,124 @@ export default function HomeScreen({ navigation }: Props) {
       </>
     );
   } else {
+    const { ahead, past } = boardOrder(trips);
+    const [next, ...later] = ahead;
+    const open = (trip: Trip) => navigation.navigate('TripDetail', { tripId: trip.id });
+    const sections = [
+      { key: 'later', title: '', data: later },
+      { key: 'past', title: t('home.past'), data: past },
+    ].filter((section) => section.data.length > 0);
+
     body = (
-      <FlatList
-        data={trips}
+      <SectionList
+        sections={sections}
         keyExtractor={(item) => String(item.id)}
+        stickySectionHeadersEnabled={false}
         contentContainerStyle={styles.listContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.primary} />}
-        ListHeaderComponent={listHeader}
-        ListFooterComponent={(
-          <View style={styles.footer}>
-            <Button label={t('home.newTrip')} onPress={goCreate} icon={Plus} variant="ghost" />
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.ink} />}
+        ListHeaderComponent={(
+          <>
+            {next ? (
+              <TripBoard trip={next} onPress={() => open(next)} />
+            ) : (
+              <View style={styles.header}>
+                <Text style={styles.title} accessibilityRole="header">{t('home.noUpcoming')}</Text>
+              </View>
+            )}
+            {verifyBlock}
+            {invitesBlock}
+          </>
+        )}
+        ListFooterComponent={
+          <View style={[styles.footer, styles.actions]}>
+            <Button label={t('home.newTrip')} onPress={goCreate} icon={Plus} />
             {joinButton}
           </View>
+        }
+        renderSectionHeader={({ section }) => (
+          section.title
+            ? <Text style={styles.sectionTitle} accessibilityRole="header">{section.title}</Text>
+            : null
         )}
-        renderItem={({ item }) => {
-          const dates = formatDateRange(item.startDate, item.endDate);
-          const people = t('home.participantCount', { count: item.participants.length });
-          return (
-            <Card
-              onPress={() => navigation.navigate('TripDetail', { tripId: item.id })}
-              accessibilityLabel={`${item.name}, ${dates}, ${people}`}
-            >
-              <View style={styles.cardRow}>
-                <View style={styles.cardText}>
-                  <Text style={styles.cardTitle}>{item.name}</Text>
-                  <View style={styles.meta}>
-                    <Calendar color={color.ink2} size={18} strokeWidth={layout.iconStroke} />
-                    <Text style={styles.metaText}>{dates}</Text>
-                  </View>
-                  <View style={styles.meta}>
-                    <Users color={color.ink2} size={18} strokeWidth={layout.iconStroke} />
-                    <Text style={styles.metaText}>{people}</Text>
-                  </View>
-                </View>
-                <ChevronRight color={color.inkMuted} size={layout.iconSize} strokeWidth={layout.iconStroke} />
-              </View>
-            </Card>
-          );
-        }}
+        renderItem={({ item }) => <TripRow trip={item} onPress={() => open(item)} />}
       />
     );
   }
 
+  return <Screen>{body}</Screen>;
+}
+
+function TripRow({ trip, onPress }: { trip: Trip; onPress: () => void }) {
+  const { t } = useTranslation();
+  const phase = tripPhase(trip);
+  const dates = formatDateRange(trip.startDate, trip.endDate);
+  const people = t('home.participantCount', { count: trip.participants.length });
+  const days = phase.kind === 'upcoming' ? phase.days : null;
+  const status = phase.kind === 'upcoming'
+    ? t('home.daysToGo', { count: phase.days })
+    : phase.kind === 'ongoing' ? t('home.ongoing') : '';
+
   return (
-    <Screen>
-      <View style={styles.header}>
-        <Text style={styles.title} accessibilityRole="header">{t('home.title')}</Text>
-        <Text style={styles.subtitle}>{t('home.subtitle')}</Text>
-      </View>
-      {body}
-    </Screen>
+    <BoardRow
+      onPress={onPress}
+      accessibilityLabel={[trip.name, status, dates, people].filter(Boolean).join(', ')}
+      lead={days !== null ? (
+        <>
+          <Text style={styles.days} numberOfLines={1} adjustsFontSizeToFit>{days}</Text>
+          <Text style={styles.daysUnit} numberOfLines={1} adjustsFontSizeToFit>{t('home.dayUnit', { count: days })}</Text>
+        </>
+      ) : <Check color={color.ink2} size={layout.iconSize} strokeWidth={layout.iconStroke} />}
+    >
+      <Text style={styles.rowTitle}>{trip.name}</Text>
+      {phase.kind === 'ongoing' ? <Text style={styles.ongoing}>{status}</Text> : null}
+      <Text style={styles.rowMeta}>{dates}</Text>
+      <Text style={styles.rowMeta}>{people}</Text>
+    </BoardRow>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: layout.screenPaddingH, paddingTop: space.md, paddingBottom: space.md },
-  title: { ...type.display, color: color.ink },
-  subtitle: { ...type.body, color: color.ink2, marginTop: space.xxs },
-  listContent: { paddingHorizontal: layout.screenPaddingH, paddingBottom: space.xl, gap: space.xxs },
-  cardRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  cardText: { flex: 1, gap: space.xs },
-  cardTitle: { ...type.h3, color: color.ink },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  metaText: { ...type.caption, color: color.ink2, flexShrink: 1 },
-  footer: { gap: space.xs },
-  emptyActions: { gap: space.xs, alignSelf: 'stretch' },
-  invites: { marginBottom: space.lg },
-  sectionTitle: { ...type.h2, color: color.ink, marginBottom: space.sm },
-  inviteCard: { borderColor: color.primary, backgroundColor: color.primaryTint },
-  inviteFrom: { ...type.caption, color: color.ink2, marginBottom: space.xxs },
-  verifyCard: { borderColor: color.accentInk, backgroundColor: color.accentTint, marginBottom: space.lg },
+  header: { backgroundColor: color.signal, paddingHorizontal: layout.screenPaddingH, paddingTop: space.xs, paddingBottom: space.xl },
+  title: { ...type.display, color: color.onSignal },
+  listContent: { paddingBottom: space.xl },
+  footer: {
+    width: '100%',
+    maxWidth: layout.maxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: layout.screenPaddingH,
+    paddingTop: space.lg,
+  },
+  actions: { gap: space.sm },
+  invite: {
+    gap: space.md,
+    paddingHorizontal: layout.screenPaddingH,
+    paddingVertical: space.md,
+    backgroundColor: color.accentTint,
+    borderBottomWidth: 1,
+    borderBottomColor: color.border,
+  },
+  inviteText: { gap: space.xxs },
+  verify: {
+    gap: space.md,
+    paddingHorizontal: layout.screenPaddingH,
+    paddingVertical: space.md,
+    backgroundColor: color.card,
+    borderBottomWidth: 1,
+    borderBottomColor: color.border,
+  },
   verifyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
-  verifyButton: { marginTop: space.md },
-  inviteActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.xs, marginTop: space.md },
+  verifyText: { flex: 1, gap: space.xxs },
+  inviteActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  sectionTitle: {
+    ...type.h2,
+    color: color.ink,
+    paddingHorizontal: layout.screenPaddingH,
+    paddingTop: space.xl,
+    paddingBottom: space.sm,
+  },
+  days: { ...type.count, color: color.ink },
+  daysUnit: { ...type.caption, color: color.ink2 },
+  rowTitle: { ...type.h3, color: color.ink },
+  ongoing: { ...type.bodyStrong, color: color.successInk },
+  rowMeta: { ...type.caption, color: color.ink2 },
 });
