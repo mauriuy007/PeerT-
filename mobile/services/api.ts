@@ -10,15 +10,33 @@ const BASE_URL = process.env.EXPO_PUBLIC_API_URL
 const isWeb = Platform.OS === 'web';
 const clientHeaders: Record<string, string> = isWeb ? { 'X-PeerT-Client': 'web' } : {};
 
+export interface Account {
+  id: number;
+  email: string;
+  name: string;
+  lastName: string;
+  /** Proven with a code sent to the email (or by Apple/Google). Needed for email invites. */
+  emailVerified: boolean;
+}
+
 export interface AuthResponse {
   /** Left out for web clients: see services/sessionStorage.web.ts. */
   token: string;
-  user: { id: number; email: string; name: string; lastName: string };
+  user: Account;
+  /** Sign-up only: whether the verification code email went out. */
+  verificationEmail?: EmailDeliveryStatus;
 }
 
 /** Error from the backend, with its HTTP status so screens can pick translated copy. */
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(
+    message: string,
+    readonly status: number,
+    /** Stable machine code when the backend sends one, e.g. EMAIL_NOT_VERIFIED. */
+    readonly code?: string,
+    /** The whole error body, for extra fields such as attemptsLeft. */
+    readonly body: Record<string, unknown> = {},
+  ) {
     super(message);
     this.name = 'ApiError';
   }
@@ -55,7 +73,9 @@ async function request<T>(path: string, options: RequestInit, authed = false): P
   }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(body.error ?? body.errors?.[0] ?? i18n.t('errors.unknown'), res.status);
+  if (!res.ok) {
+    throw new ApiError(body.error ?? body.errors?.[0] ?? i18n.t('errors.unknown'), res.status, body.code, body);
+  }
   return body as T;
 }
 
@@ -75,10 +95,11 @@ export const authApi = {
       body: JSON.stringify({ email, password }),
     }),
 
-  register: (name: string, lastName: string, email: string, password: string) =>
+  /** `lang` picks the language of the verification email sent on sign-up. */
+  register: (name: string, lastName: string, email: string, password: string, lang: EmailLanguage) =>
     request<AuthResponse>('/api/auth/signup', {
       method: 'POST',
-      body: JSON.stringify({ name, lastName, email, password }),
+      body: JSON.stringify({ name, lastName, email, password, lang }),
     }),
 
   socialLogin: (provider: 'apple' | 'google', payload: {
@@ -198,6 +219,7 @@ export interface PlacesOptions {
 }
 
 export type EmailDeliveryStatus = 'SENT' | 'FAILED' | 'SKIPPED';
+export type EmailLanguage = 'es' | 'en';
 
 /** A pending email invite, as members of the trip see it. */
 export interface TripInvite {
@@ -271,7 +293,7 @@ export const invitesApi = {
   listForTrip: (token: string, tripId: number) =>
     authedRequest<{ inviteCode: string; invites: TripInvite[] }>(`/api/trips/${tripId}/invites`, token),
 
-  create: (token: string, tripId: number, email: string, lang: 'es' | 'en') =>
+  create: (token: string, tripId: number, email: string, lang: EmailLanguage) =>
     authedRequest<TripInvite>(`/api/trips/${tripId}/invites`, token, {
       method: 'POST',
       body: JSON.stringify({ email, lang }),
@@ -369,5 +391,34 @@ export const supportApi = {
     authedRequest<SupportReply>('/api/support/messages', token, {
       method: 'POST',
       body: JSON.stringify({ message, conversationId }),
+    }),
+};
+
+// ---------------------------------------------------------------------------
+// The caller's own account
+// ---------------------------------------------------------------------------
+
+export interface VerificationSent {
+  email: string;
+  emailStatus: EmailDeliveryStatus;
+  expiresAt: string;
+  resendAfterSeconds: number;
+}
+
+export const accountApi = {
+  me: (token: string) => authedRequest<Account>('/api/users/me', token),
+
+  /** Emails a new 6-digit code. 429 VERIFICATION_COOLDOWN carries retryAfterSeconds. */
+  sendVerificationCode: (token: string, lang: EmailLanguage) =>
+    authedRequest<VerificationSent>('/api/users/me/email-verification', token, {
+      method: 'POST',
+      body: JSON.stringify({ lang }),
+    }),
+
+  /** 400 INVALID_VERIFICATION_CODE carries attemptsLeft; 400 VERIFICATION_CODE_EXPIRED needs a new code. */
+  confirmVerificationCode: (token: string, code: string) =>
+    authedRequest<{ emailVerified: true }>('/api/users/me/email-verification/confirm', token, {
+      method: 'POST',
+      body: JSON.stringify({ code }),
     }),
 };

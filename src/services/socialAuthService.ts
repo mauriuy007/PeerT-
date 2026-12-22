@@ -3,7 +3,7 @@ import { createPublicKey, randomBytes, type JsonWebKey } from 'crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import prisma from '../data/prismaClient';
-import { generateToken } from './authService';
+import { authUser, generateToken } from './authService';
 
 /**
  * Social sign-in only trusts identity data that the provider has signed:
@@ -113,39 +113,56 @@ export async function socialLogin(
 
   const idField = provider === 'apple' ? 'appleId' : 'googleId';
 
+  const randomPassword = () => bcrypt.hash(randomBytes(32).toString('hex'), 10);
+  const now = new Date();
+
   // 1. Find by provider ID (most reliable, survives email changes)
   let user = await (prisma.user.findUnique as any)({
     where: { [idField]: decoded.providerId },
   });
+  // The provider just vouched for this address: if it's still the account's
+  // email, that verifies it.
+  if (user && !user.emailVerifiedAt && user.email.toLowerCase() === email.toLowerCase()) {
+    user = await prisma.user.update({ where: { id: user.id }, data: { emailVerifiedAt: now } });
+  }
 
   // 2. Fall back to email lookup (first-time link)
   if (!user) {
     user = await prisma.user.findUnique({ where: { email } });
-    if (user) {
+    if (user && user.emailVerifiedAt) {
       user = await (prisma.user.update as any)({
         where: { id: user.id },
         data: { [idField]: decoded.providerId },
+      });
+    } else if (user) {
+      // An account that never proved it owns this email may have been opened by
+      // someone else with the real owner's address ("pre-hijacking"). The
+      // provider proves who owns it, so they take the account over: verified,
+      // and the unproven password stops working.
+      user = await prisma.$transaction(async (tx) => {
+        await tx.emailVerification.deleteMany({ where: { userId: user.id } });
+        return (tx.user.update as any)({
+          where: { id: user.id },
+          data: { [idField]: decoded.providerId, emailVerifiedAt: now, password: await randomPassword() },
+        });
       });
     }
   }
 
   // 3. Create new user
   if (!user) {
-    const randomPassword = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
     user = await (prisma.user.create as any)({
       data: {
         email,
         name,
         lastName,
-        password: randomPassword,
+        password: await randomPassword(),
+        emailVerifiedAt: now,
         [idField]: decoded.providerId,
       },
     });
   }
 
   const token = generateToken({ id: user.id, email: user.email });
-  return {
-    token,
-    user: { id: user.id, email: user.email, name: user.name, lastName: user.lastName },
-  };
+  return { token, user: authUser(user) };
 }

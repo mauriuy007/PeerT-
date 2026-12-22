@@ -59,6 +59,11 @@ AppState.addEventListener('change', (state) => {
   if (next !== i18n.language) i18n.changeLanguage(next);
 });
 
+/** Language for emails the backend sends on the user's behalf (it has es and en). */
+export function emailLanguage(): 'es' | 'en' {
+  return i18n.language === 'es' ? 'es' : 'en';
+}
+
 /** BCP-47 tag for `Intl` formatting that matches the active UI language. */
 export function currentLocaleTag(): string {
   const lang = i18n.language === 'pseudo' ? 'en' : i18n.language;

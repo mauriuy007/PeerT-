@@ -15,6 +15,7 @@ import Button from '../ui/Button';
 import { confirm, notify } from '../ui/Dialog';
 import TextField from '../ui/TextField';
 import { ErrorState, LoadingState } from '../ui/States';
+import { emailLanguage } from '../../i18n';
 import { color, layout, radius, space, type } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Travellers'>;
@@ -24,7 +25,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Travellers'>;
  * people in: share the trip code, or invite by email (FR-PART-1/2/3).
  */
 export default function TravellersScreen({ route, navigation }: Props) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { tripId } = route.params;
   const { token, userId } = useSession();
 
@@ -98,7 +99,7 @@ export default function TravellersScreen({ route, navigation }: Props) {
     setEmailError('');
     setSending(true);
     try {
-      const invite = await invitesApi.create(token, tripId, address, i18n.language === 'es' ? 'es' : 'en');
+      const invite = await invitesApi.create(token, tripId, address, emailLanguage());
       setInvites((prev) => [...prev, invite]);
       setEmail('');
       setNotice(invite.emailStatus === 'SENT'

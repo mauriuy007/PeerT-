@@ -130,8 +130,10 @@ Everything below came out of the Warm Horizon design work and the voting spec. I
   - [x] Trip join code + share sheet + `peert://join/<code>` deep link + "Join with code" screen
   - [x] **Travellers** screen: role, "You", pending invites, owner removes / member leaves
   - [ ] Online status (needs the WebSocket layer from the voting step)
-  - [ ] **Email verification** — invites by email are matched to the account email, which isn't verified yet: whoever registers an invited address sees that invite (decision pending with Mauricio)
-  - [ ] Resend: verify a sending domain so invites reach any recipient
+  - [x] **Email verification** (option A, In Review) — 6-digit code by email on sign-up; email invites need a verified email; email change re-verifies; Apple/Google count as verified and take over unverified look-alike accounts
+  - [ ] Revoke sessions on account takeover / password change (JWTs stay valid until expiry: needs a token version)
+  - [ ] "Forgot password" (reuse the verification-code email)
+  - [ ] Resend: verify a sending domain so emails reach any recipient (key configured; test mode only delivers to the Resend account owner)
 - [ ] **Expenses — mobile UI** — list / add / split / settle-up; backend CRUD exists, no screens
 - [ ] **Itinerary — mobile UI** — day-by-day view + reorder; backend CRUD exists, no screens
 - [ ] **Bookings — mobile UI** — list / add; backend CRUD exists, no screens

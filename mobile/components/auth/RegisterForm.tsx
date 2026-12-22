@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { authApi, AuthResponse } from '../../services/api';
+import { emailLanguage } from '../../i18n';
 import Button from '../ui/Button';
 import TextField from '../ui/TextField';
 import { FormError } from '../ui/States';
@@ -18,7 +19,8 @@ type RegisterFields = {
 };
 
 type Props = {
-  onSuccess: (token: string, user: AuthResponse['user']) => void | Promise<void>;
+  /** `justRegistered` lets the app open email verification right after sign-up. */
+  onSuccess: (token: string, user: AuthResponse['user'], opts?: { justRegistered?: boolean }) => void | Promise<void>;
   onGoLogin: () => void;
 };
 
@@ -37,8 +39,8 @@ export default function RegisterForm({ onSuccess, onGoLogin }: Props) {
     setApiError('');
     setLoading(true);
     try {
-      const res = await authApi.register(data.name, data.lastName, data.email, data.password);
-      await onSuccess(res.token, res.user);
+      const res = await authApi.register(data.name, data.lastName, data.email, data.password, emailLanguage());
+      await onSuccess(res.token, res.user, { justRegistered: true });
     } catch (e: any) {
       setApiError(e.message);
     } finally {

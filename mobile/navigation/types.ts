@@ -8,4 +8,6 @@ export type RootStackParamList = {
   JoinTrip: { code?: string } | undefined;
   Recommendations: { tripId: number };
   Support: undefined;
+  /** `sent`: a code already went out (sign-up), so don't send another on arrival. */
+  VerifyEmail: { sent?: boolean } | undefined;
 };

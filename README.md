@@ -130,8 +130,9 @@ Rebuild the native apps whenever native dependencies or `app.json` change (`npx 
 | `JWT_EXPIRES_IN` | Token expiration time | `7d` |
 | `GOOGLE_PLACES_API_KEY` | Google Places API (New) + Time Zone API key, backend-only | _(empty until provisioned)_ |
 | `PLACES_MOCK` | `true` serves an offline city list instead of Google Places (dev/demo) | `false` |
-| `RESEND_API_KEY` | Resend API key for invite emails; empty logs emails instead of sending | _(empty)_ |
-| `EMAIL_FROM` | Sender for invite emails (domain must be verified in Resend) | `PeerT <onboarding@resend.dev>` |
+| `RESEND_API_KEY` | Resend API key for invite and verification emails; empty logs emails instead of sending | _(empty)_ |
+| `EMAIL_FROM` | Sender for emails (domain must be verified in Resend to reach any recipient) | `PeerT <onboarding@resend.dev>` |
+| `EMAIL_LOG_CODES` | Dev only: print verification codes to the console when the email wasn't sent. Ignored with `NODE_ENV=production` | `false` |
 | `WEB_ORIGINS` | Comma-separated web app origins allowed to call the API with the session cookie | `http://localhost:8081` |
 | `ANTHROPIC_API_KEY` | Claude API key for the pilot and support agent, backend-only | _(empty until provisioned)_ |
 | `AI_ENABLED` | `false` turns every AI endpoint off (503) | `true` |
@@ -147,7 +148,7 @@ All endpoints except `/api/auth/*` require a `Bearer` token in the `Authorizatio
 ### Auth
 | Method | Endpoint | Description | Auth |
 |---|---|---|---|
-| `POST` | `/api/auth/signup` | Register a new user | No |
+| `POST` | `/api/auth/signup` | Register a new user `{ email, password, name, lastName, lang? }`; emails a verification code | No |
 | `POST` | `/api/auth/login` | Login and get token | No |
 | `POST` | `/api/auth/logout` | Clear the web session cookie | No |
 
@@ -155,7 +156,9 @@ All endpoints except `/api/auth/*` require a `Bearer` token in the `Authorizatio
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/api/users/me` | Get your own account (`:id` must be your own id) |
-| `PUT` | `/api/users/me` | Update your own name / last name / email |
+| `PUT` | `/api/users/me` | Update your own name / last name / email (a new email must be verified again) |
+| `POST` | `/api/users/me/email-verification` | Email a 6-digit code `{ lang? }` (60 s between codes, 6/hour) |
+| `POST` | `/api/users/me/email-verification/confirm` | Verify with `{ code }` (15 min, 5 tries per code) |
 | `DELETE` | `/api/users/me` | Delete your own account. Shared trips pass to the longest-standing member; trips left empty are deleted |
 
 ### Trips
@@ -181,7 +184,7 @@ All endpoints except `/api/auth/*` require a `Bearer` token in the `Authorizatio
 ### Invites (the caller's own)
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/invites` | Pending invites addressed to my account email |
+| `GET` | `/api/invites` | Pending invites addressed to my account email. Requires a verified email (403 `EMAIL_NOT_VERIFIED`), as do accept/decline |
 | `POST` | `/api/invites/:inviteId/accept` | Join the trip |
 | `POST` | `/api/invites/:inviteId/decline` | Decline |
 

@@ -9,17 +9,39 @@ const userSelect = {
   email: true,
   name: true,
   lastName: true,
+  emailVerifiedAt: true,
 } satisfies Prisma.UserSelect;
+
+type SelectedUser = Prisma.UserGetPayload<{ select: typeof userSelect }>;
+
+/** The account as the API shows it: `emailVerified` instead of the timestamp. */
+export function toAccount({ emailVerifiedAt, ...user }: Pick<SelectedUser, keyof SelectedUser>) {
+  return { ...user, emailVerified: emailVerifiedAt !== null };
+}
 
 export async function getUserById(id: number) {
   const user = await prisma.user.findUnique({ where: { id }, select: userSelect });
   if (!user) throw new UserNotFoundError();
-  return user;
+  return toAccount(user);
 }
 
-export async function updateUser(id: number, data: Prisma.UserUpdateInput) {
+export async function updateUser(id: number, data: { email?: string; name?: string; lastName?: string }) {
   try {
-    return await prisma.user.update({ where: { id }, data, select: userSelect });
+    return await prisma.$transaction(async (tx) => {
+      const current = await tx.user.findUnique({ where: { id }, select: { email: true } });
+      if (!current) throw new UserNotFoundError();
+      // A new address must be proven again: drop verification and any code
+      // sent to the old one. A change in letter case is the same mailbox.
+      const emailChanged = data.email !== undefined
+        && data.email.trim().toLowerCase() !== current.email.trim().toLowerCase();
+      if (emailChanged) await tx.emailVerification.deleteMany({ where: { userId: id } });
+      const user = await tx.user.update({
+        where: { id },
+        data: { ...data, ...(emailChanged ? { emailVerifiedAt: null } : {}) },
+        select: userSelect,
+      });
+      return toAccount(user);
+    });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
       throw new UserNotFoundError();

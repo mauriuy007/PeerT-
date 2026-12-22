@@ -3,10 +3,10 @@ import { RefreshControl, SectionList, StyleSheet, Text, View } from 'react-nativ
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { Check, KeyRound, Plus } from 'lucide-react-native';
+import { Check, KeyRound, MailWarning, Plus } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
-import { invitesApi, MyInvite, tripsApi, Trip } from '../../services/api';
+import { ApiError, invitesApi, MyInvite, tripsApi, Trip } from '../../services/api';
 import { formatDateRange } from '../../i18n/format';
 import Screen from '../ui/Screen';
 import Button from '../ui/Button';
@@ -26,6 +26,7 @@ export default function HomeScreen({ navigation }: Props) {
   const gutter = useGutter();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [invites, setInvites] = useState<MyInvite[]>([]);
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [busyInvite, setBusyInvite] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -36,12 +37,18 @@ export default function HomeScreen({ navigation }: Props) {
     setError('');
     try {
       // Invites are a bonus on this screen: if they fail, still show the trips.
+      // Until the email is verified the backend withholds them (EMAIL_NOT_VERIFIED).
+      let unverified = false;
       const [tripList, inviteList] = await Promise.all([
         tripsApi.list(token),
-        invitesApi.mine(token).catch(() => [] as MyInvite[]),
+        invitesApi.mine(token).catch((e) => {
+          unverified = e instanceof ApiError && e.code === 'EMAIL_NOT_VERIFIED';
+          return [] as MyInvite[];
+        }),
       ]);
       setTrips(tripList);
       setInvites(inviteList);
+      setNeedsVerification(unverified);
     } catch (e: any) {
       setError(e.message ?? t('home.loadError'));
     } finally {
@@ -119,6 +126,24 @@ export default function HomeScreen({ navigation }: Props) {
     </View>
   ) : null;
 
+  // Until the email is verified the backend withholds invites: offer it here.
+  const verifyBlock = needsVerification ? (
+    <View style={styles.verify}>
+      <View style={styles.verifyRow}>
+        <MailWarning color={color.accentInk} size={layout.iconSize} strokeWidth={layout.iconStroke} />
+        <View style={styles.verifyText}>
+          <Text style={styles.rowTitle}>{t('home.verifyTitle')}</Text>
+          <Text style={styles.rowMeta}>{t('home.verifySubtitle')}</Text>
+        </View>
+      </View>
+      <Button
+        label={t('home.verifyAction')}
+        onPress={() => navigation.navigate('VerifyEmail')}
+        fullWidth={false}
+      />
+    </View>
+  ) : null;
+
   const joinButton = <Button label={t('home.joinWithCode')} onPress={goJoin} icon={KeyRound} variant="ghost" />;
 
   let body: React.ReactNode;
@@ -129,6 +154,7 @@ export default function HomeScreen({ navigation }: Props) {
   } else if (trips.length === 0) {
     body = (
       <>
+        {verifyBlock}
         {invitesBlock}
         <EmptyState
           title={t('home.emptyTitle')}
@@ -167,6 +193,7 @@ export default function HomeScreen({ navigation }: Props) {
                 <Text style={styles.title} accessibilityRole="header">{t('home.noUpcoming')}</Text>
               </View>
             )}
+            {verifyBlock}
             {invitesBlock}
           </>
         )}
@@ -238,6 +265,16 @@ const styles = StyleSheet.create({
     borderBottomColor: color.border,
   },
   inviteText: { gap: space.xxs },
+  verify: {
+    gap: space.md,
+    paddingHorizontal: layout.screenPaddingH,
+    paddingVertical: space.md,
+    backgroundColor: color.card,
+    borderBottomWidth: 1,
+    borderBottomColor: color.border,
+  },
+  verifyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  verifyText: { flex: 1, gap: space.xxs },
   inviteActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   sectionTitle: {
     ...type.h2,

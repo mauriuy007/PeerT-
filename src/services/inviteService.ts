@@ -6,6 +6,7 @@ import { InviteAlreadyPendingError, TooManyPendingInvitesError, UserAlreadyInTri
 import { InvalidInviteCodeError, InviteNotFoundError, ParticipantNotFoundError, TripNotFoundError, UserNotFoundError } from '../errors/notFound';
 import { EmailLanguage, tripInviteEmail } from '../emails/tripInvite';
 import { sendEmail } from './emailService';
+import { verifiedAccountEmail } from './emailVerificationService';
 import { generateInviteCode, normalizeInviteCode } from './inviteCode';
 
 const INVITE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
@@ -18,10 +19,14 @@ async function isOwner(tripId: number, userId: number) {
   return !!(await prisma.tripParticipant.findFirst({ where: { tripId, userId, role: 'OWNER' } }));
 }
 
-async function accountEmail(userId: number): Promise<string> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+/**
+ * Invites by email belong to whoever *proved* they own that address: anyone can
+ * sign up with (or switch their account to) an email that isn't theirs.
+ */
+async function verifiedEmailOrNull(userId: number): Promise<string | null> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, emailVerifiedAt: true } });
   if (!user) throw new UserNotFoundError();
-  return normalizeEmail(user.email);
+  return user.emailVerifiedAt ? normalizeEmail(user.email) : null;
 }
 
 /** Retries on the (astronomically unlikely) unique-code collision. */
@@ -137,10 +142,12 @@ export async function joinByCode(userId: number, rawCode: string) {
   const member = await prisma.tripParticipant.findFirst({ where: { tripId: trip.id, userId } });
   if (member) return { tripId: trip.id, tripName: trip.name, alreadyMember: true };
 
-  const email = await accountEmail(userId);
+  // Their email invite to this trip is now redundant, but only clear it if the
+  // address is provably theirs.
+  const email = await verifiedEmailOrNull(userId);
   await prisma.$transaction([
     prisma.tripParticipant.create({ data: { tripId: trip.id, userId, role: 'MEMBER' } }),
-    prisma.tripInvite.deleteMany({ where: { tripId: trip.id, email } }),
+    ...(email ? [prisma.tripInvite.deleteMany({ where: { tripId: trip.id, email } })] : []),
   ]);
   return { tripId: trip.id, tripName: trip.name, alreadyMember: false };
 }
@@ -148,7 +155,7 @@ export async function joinByCode(userId: number, rawCode: string) {
 // --- The caller's own invites ------------------------------------------------
 
 export async function listMyInvites(userId: number) {
-  const email = await accountEmail(userId);
+  const email = await verifiedAccountEmail(userId);
   return prisma.tripInvite.findMany({
     where: { email, expiresAt: { gt: new Date() } },
     select: {
@@ -160,9 +167,9 @@ export async function listMyInvites(userId: number) {
   });
 }
 
-/** Only an invite addressed to the caller's account email, and not expired. */
+/** Only an invite addressed to the caller's verified account email, and not expired. */
 async function findMyInvite(inviteId: number, userId: number) {
-  const email = await accountEmail(userId);
+  const email = await verifiedAccountEmail(userId);
   const invite = await prisma.tripInvite.findFirst({ where: { id: inviteId, email, expiresAt: { gt: new Date() } } });
   if (!invite) throw new InviteNotFoundError();
   return invite;

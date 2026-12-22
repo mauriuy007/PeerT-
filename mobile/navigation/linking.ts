@@ -19,6 +19,8 @@ export const linking: LinkingOptions<RootStackParamList> | undefined = Platform.
       JoinTrip: 'join/:code?',
       Recommendations: { path: 'trips/:tripId/suggestions', parse: { tripId: Number } },
       Support: 'help',
+      // `sent` only matters right after sign-up; a reload asks the server.
+      VerifyEmail: { path: 'verify-email', stringify: { sent: () => '' } },
     },
   },
 } : undefined;

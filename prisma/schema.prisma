@@ -15,6 +15,9 @@ model User {
   lastName             String
   appleId              String?               @unique
   googleId             String?               @unique
+  /// Null until the user proves they own `email` (6-digit code, or Apple/Google).
+  emailVerifiedAt      DateTime?
+  emailVerification    EmailVerification?
   tripParticipants     TripParticipant[]
   destinationsAdded    TripDestination[]
   invitesSent          TripInvite[]
@@ -218,4 +221,17 @@ enum SupportTicketCategory {
 enum SupportTicketStatus {
   OPEN
   CLOSED
+}
+
+/// The pending email-verification code for a user (at most one). Only a hash of
+/// the code is stored. `email` is the address the code was sent to, so a code
+/// can't verify an email the account no longer has.
+model EmailVerification {
+  userId    Int      @id
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  sentAt    DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

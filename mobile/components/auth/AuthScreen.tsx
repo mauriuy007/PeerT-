@@ -14,7 +14,11 @@ const PILOT_SIZE = 132;
 type AuthView = 'login' | 'register';
 
 type Props = {
-  onAuthenticated: (token: string, user: AuthResponse['user']) => void | Promise<void>;
+  onAuthenticated: (
+    token: string,
+    user: AuthResponse['user'],
+    opts?: { justRegistered?: boolean },
+  ) => void | Promise<void>;
 };
 
 export default function AuthScreen({ onAuthenticated }: Props) {
