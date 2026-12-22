@@ -8,6 +8,8 @@ import { EmailLanguage, tripInviteEmail } from '../emails/tripInvite';
 import { sendEmail } from './emailService';
 import { verifiedAccountEmail } from './emailVerificationService';
 import { generateInviteCode, normalizeInviteCode } from './inviteCode';
+import { onParticipantLeft } from './pollService';
+import { publish, removeFromTrip } from '../realtime/hub';
 
 const INVITE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 const MAX_PENDING_PER_TRIP = 50;
@@ -130,6 +132,18 @@ export async function removeParticipant(tripId: number, targetUserId: number, ac
   if (targetUserId !== actorId && !(await isOwner(tripId, actorId))) throw new ForbiddenError();
   // Destinations they proposed stay, still attributed to them (FR-PART-3).
   await prisma.tripParticipant.delete({ where: { id: target.id } });
+  await afterParticipantLeft(tripId, targetUserId);
+}
+
+/** Realtime + polls bookkeeping; the removal itself already succeeded. */
+export async function afterParticipantLeft(tripId: number, userId: number | null) {
+  if (userId !== null) removeFromTrip(tripId, userId);
+  else publish(tripId, { type: 'trip', event: 'members-changed' });
+  try {
+    await onParticipantLeft(tripId, userId);
+  } catch (error) {
+    console.error(`[polls] re-evaluating trip ${tripId} after a participant left failed`, error);
+  }
 }
 
 // --- Joining -----------------------------------------------------------------
@@ -149,6 +163,7 @@ export async function joinByCode(userId: number, rawCode: string) {
     prisma.tripParticipant.create({ data: { tripId: trip.id, userId, role: 'MEMBER' } }),
     ...(email ? [prisma.tripInvite.deleteMany({ where: { tripId: trip.id, email } })] : []),
   ]);
+  publish(trip.id, { type: 'trip', event: 'members-changed' });
   return { tripId: trip.id, tripName: trip.name, alreadyMember: false };
 }
 
@@ -182,6 +197,7 @@ export async function acceptInvite(inviteId: number, userId: number) {
     ...(member ? [] : [prisma.tripParticipant.create({ data: { tripId: invite.tripId, userId, role: 'MEMBER' as const } })]),
     prisma.tripInvite.delete({ where: { id: invite.id } }),
   ]);
+  if (!member) publish(invite.tripId, { type: 'trip', event: 'members-changed' });
   return { tripId: invite.tripId };
 }
 

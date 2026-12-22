@@ -22,6 +22,9 @@ model User {
   destinationsAdded    TripDestination[]
   invitesSent          TripInvite[]
   supportConversations SupportConversation[]
+  pollsCreated         Poll[]
+  pollOptionsProposed  PollOption[]
+  votes                Vote[]
 }
 
 model Trip {
@@ -38,6 +41,7 @@ model Trip {
   itineraryItems ItineraryItem[]
   destinations   TripDestination[]
   invites        TripInvite[]
+  polls          Poll[]
 }
 
 enum EmailDeliveryStatus {
@@ -169,6 +173,7 @@ model Destination {
   externalId     String?           @unique
   itineraryItems ItineraryItem[]
   trips          TripDestination[]
+  pollOptions    PollOption[]
 }
 
 model SupportConversation {
@@ -234,4 +239,75 @@ model EmailVerification {
   attempts  Int      @default(0)
   sentAt    DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// OPEN = round 1 voting, RUNOFF = round 2 with only the tied options,
+/// TIED = still tied after the runoff, waiting for the trip owner to pick,
+/// CLOSED = decided.
+enum PollStatus {
+  OPEN
+  RUNOFF
+  TIED
+  CLOSED
+}
+
+enum PollDecision {
+  GROUP
+  ORGANIZER
+}
+
+/// A group vote between destinations of a trip. Single choice; it resolves when
+/// every current participant has voted, or when the creator / owner closes it.
+model Poll {
+  id              Int           @id @default(autoincrement())
+  tripId          Int
+  title           String
+  status          PollStatus    @default(OPEN)
+  round           Int           @default(1)
+  /// Null once the creator deleted their account.
+  createdById     Int?
+  createdAt       DateTime      @default(now())
+  closedAt        DateTime?
+  winningOptionId Int?          @unique
+  decidedBy       PollDecision?
+  trip            Trip          @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  createdBy       User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  options         PollOption[]  @relation("PollOptions")
+  winningOption   PollOption?   @relation("PollWinner", fields: [winningOptionId], references: [id], onDelete: SetNull)
+  votes           Vote[]
+
+  @@index([tripId])
+}
+
+model PollOption {
+  id            Int         @id @default(autoincrement())
+  pollId        Int
+  destinationId Int
+  proposedById  Int?
+  /// Last round this option competes in. Tied options move up one round; in a
+  /// TIED poll the options with inRound > round are the owner's choices.
+  inRound       Int         @default(1)
+  poll          Poll        @relation("PollOptions", fields: [pollId], references: [id], onDelete: Cascade)
+  wonPoll       Poll?       @relation("PollWinner")
+  destination   Destination @relation(fields: [destinationId], references: [id])
+  proposedBy    User?       @relation(fields: [proposedById], references: [id], onDelete: SetNull)
+  votes         Vote[]
+
+  @@unique([pollId, destinationId])
+}
+
+/// One vote per person per round; voting again in the same round replaces it.
+model Vote {
+  id        Int        @id @default(autoincrement())
+  pollId    Int
+  optionId  Int
+  userId    Int
+  round     Int
+  createdAt DateTime   @default(now())
+  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option    PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, userId, round])
+  @@index([optionId])
 }

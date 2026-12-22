@@ -3,6 +3,7 @@ import prisma from '../data/prismaClient';
 import { DestinationAlreadyInTripError, UserAlreadyInTripError } from '../errors/conflict';
 import { ForbiddenError } from '../errors/auth';
 import { withUniqueInviteCode } from './inviteService';
+import { closeTrip } from '../realtime/hub';
 import { DestinationNotFoundError, TripDestinationNotFoundError, TripNotFoundError } from '../errors/notFound';
 
 export async function assertTripMembership(tripId: number, userId: number) {
@@ -85,7 +86,9 @@ export async function deleteTripRows(tx: Prisma.TransactionClient, id: number) {
 
 export async function deleteTrip(id: number) {
   try {
-    return await prisma.$transaction((tx) => deleteTripRows(tx, id));
+    const trip = await prisma.$transaction((tx) => deleteTripRows(tx, id));
+    closeTrip(id);
+    return trip;
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
       throw new TripNotFoundError();

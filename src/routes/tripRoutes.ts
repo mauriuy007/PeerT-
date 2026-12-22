@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import * as inviteController from '../controllers/inviteController';
+import * as pollController from '../controllers/pollController';
 import * as recommendationController from '../controllers/recommendationController';
 import * as tripController from '../controllers/tripController';
 import { recommendationsLimit, requireAiEnabled, validateRecommendations } from '../middlewares/aiMiddleware';
 import { inviteEmailRateLimit, joinRateLimit } from '../middlewares/inviteRateLimits';
+import { pollWriteRateLimit, validateCreatePoll } from '../middlewares/pollMiddleware';
 import {
   checkTripMembership,
   checkTripOwner,
@@ -36,6 +38,9 @@ router.post('/:id/invite-code/reset', checkTripOwner, inviteController.resetInvi
 router.get('/:id/destinations', checkTripMembership, tripController.listTripDestinations);
 router.post('/:id/destinations', checkTripMembership, validateAddTripDestination, tripController.addTripDestination);
 router.delete('/:id/destinations/:destinationId', checkTripMembership, tripController.removeTripDestination);
+
+router.get('/:id/polls', checkTripMembership, pollController.listTripPolls);
+router.post('/:id/polls', checkTripMembership, pollWriteRateLimit, validateCreatePoll, pollController.createPoll);
 
 router.post(
   '/:id/recommendations',

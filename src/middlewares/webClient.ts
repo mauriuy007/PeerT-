@@ -44,15 +44,24 @@ export function cors(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
-/** Session token of a web request, or undefined for any other client. */
-export function readSessionCookie(req: Request): string | undefined {
-  if (!isWebClient(req)) return undefined;
+export function isAllowedOrigin(origin: string | undefined): boolean {
+  return !!origin && allowedOrigins.includes(origin.replace(/\/$/, ''));
+}
+
+/** The session token inside a Cookie header, if any. */
+export function sessionTokenFromCookies(cookieHeader: string | undefined): string | undefined {
   const prefix = `${SESSION_COOKIE}=`;
-  return req.headers.cookie
+  return cookieHeader
     ?.split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith(prefix))
     ?.slice(prefix.length);
+}
+
+/** Session token of a web request, or undefined for any other client. */
+export function readSessionCookie(req: Request): string | undefined {
+  if (!isWebClient(req)) return undefined;
+  return sessionTokenFromCookies(req.headers.cookie);
 }
 
 /** Answers a sign-in: cookie for web (token left out of the body), JSON token for the apps. */

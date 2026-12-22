@@ -8,8 +8,10 @@ import destinationRoutes from './routes/destinationRoutes';
 import expenseRoutes from './routes/expenseRoutes';
 import inviteRoutes from './routes/inviteRoutes';
 import itineraryRoutes from './routes/itineraryRoutes';
+import pollRoutes from './routes/pollRoutes';
 import supportRoutes from './routes/supportRoutes';
 import tripRoutes from './routes/tripRoutes';
+import { attachRealtime } from './realtime/hub';
 import userRoutes from './routes/userRoutes';
 
 const app = express();
@@ -29,6 +31,7 @@ app.use('/api/expenses', expenseRoutes);
 app.use('/api/itinerary', itineraryRoutes);
 app.use('/api/destinations', destinationRoutes);
 app.use('/api/invites', inviteRoutes);
+app.use('/api/polls', pollRoutes);
 app.use('/api/support', supportRoutes);
 
 // Malformed JSON bodies (and any error a route didn't handle) answer in JSON,
@@ -42,8 +45,9 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
   res.status(err?.status && err.status < 500 ? err.status : 500).json({ error: 'Internal server error' });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
+attachRealtime(server);
 
 export default app;
