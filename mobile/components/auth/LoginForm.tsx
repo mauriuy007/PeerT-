@@ -82,6 +82,8 @@ export default function LoginForm({ onSuccess, onGoRegister }: Props) {
             onChangeText={onChange}
             onBlur={onBlur}
             value={value}
+            returnKeyType="go"
+            onSubmitEditing={handleSubmit(submit)}
             error={errors.password?.message}
           />
         )}

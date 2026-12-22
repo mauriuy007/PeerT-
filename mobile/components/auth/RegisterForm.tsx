@@ -160,6 +160,8 @@ export default function RegisterForm({ onSuccess, onGoLogin }: Props) {
             onChangeText={onChange}
             onBlur={onBlur}
             value={value}
+            returnKeyType="go"
+            onSubmitEditing={handleSubmit(submit)}
             error={errors.confirmPassword?.message}
           />
         )}

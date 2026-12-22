@@ -20,7 +20,7 @@ export default function TextField({ label, error, style, onFocus, onBlur, ...res
         {...rest}
         onFocus={(e) => { setFocused(true); onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); onBlur?.(e); }}
-        style={[styles.input, focused && styles.focused, !!error && styles.invalid, style]}
+        style={[styles.input, focused && styles.focused, !!error && styles.invalid, !!error && focused && styles.invalidFocused, style]}
       />
       {error ? <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text> : null}
     </View>
@@ -42,10 +42,16 @@ export const fieldStyles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     color: color.ink,
+    // Always present, only recoloured on focus: on Android, adding an outline
+    // later rebuilds the background and drops the input's padding.
+    outlineColor: 'transparent',
+    outlineStyle: 'solid',
+    outlineWidth: 1,
   },
   // The outline thickens the border without moving the text.
-  focused: { borderColor: color.focus, outlineColor: color.focus, outlineStyle: 'solid', outlineWidth: 1 },
-  invalid: { borderColor: color.error, outlineColor: color.error },
+  focused: { borderColor: color.focus, outlineColor: color.focus },
+  invalid: { borderColor: color.error },
+  invalidFocused: { outlineColor: color.error },
   error: { ...type.caption, color: color.error, marginTop: space.xxs },
 });
 

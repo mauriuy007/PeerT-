@@ -35,16 +35,17 @@ export default function TripBoard({ trip, onPress, onPressTravellers }: Props) {
       ? `${t('home.ongoing')}. ${t('home.ongoingDay', { day: phase.day, total: phase.total })}`
       : t('home.past');
 
+  // Inside the tappable band the count is part of its label, not a stop of its own.
   const content = (
     <>
       <View style={styles.top}>
         {phase.kind === 'upcoming' ? (
-          <View style={styles.count} accessible accessibilityLabel={status}>
+          <View style={styles.count} accessible={!onPress} accessibilityLabel={status}>
             <FlipBoard value={String(phase.days)} />
             <Text style={styles.unit}>{t('home.dayUnit', { count: phase.days })}</Text>
           </View>
         ) : phase.kind === 'ongoing' ? (
-          <View style={styles.count} accessible accessibilityLabel={status}>
+          <View style={styles.count} accessible={!onPress} accessibilityLabel={status}>
             <FlipBoard value={String(phase.day)} />
             <View style={styles.flex}>
               <Text style={styles.unit}>{t('home.ongoing')}</Text>

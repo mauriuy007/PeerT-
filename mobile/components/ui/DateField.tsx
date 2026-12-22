@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Calendar } from 'lucide-react-native';
 import CalendarGrid from './CalendarGrid';
 import { fieldStyles } from './TextField';
+import { useFocusRing } from './useFocusRing';
 import { formatDate } from '../../i18n/format';
 import { color, layout, space, type } from '../../theme/tokens';
 
@@ -37,6 +38,7 @@ type Props = {
 
 export default function DateField({ label, value, onChange, onBlur, placeholder, error, minimumDate }: Props) {
   const [open, setOpen] = useState(false);
+  const { focused, focusProps } = useFocusRing();
 
   const initial = value || (minimumDate && minimumDate > todayString() ? minimumDate : todayString());
 
@@ -54,7 +56,8 @@ export default function DateField({ label, value, onChange, onBlur, placeholder,
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${value ? formatDate(value) : placeholder}`}
         aria-expanded={open}
-        style={[fieldStyles.input, styles.row, open && fieldStyles.focused, !!error && fieldStyles.invalid]}
+        {...focusProps}
+        style={[fieldStyles.input, styles.row, (open || focused) && fieldStyles.focused, !!error && fieldStyles.invalid]}
       >
         <Text style={[styles.value, !value && styles.placeholder]}>
           {value ? formatDate(value, { weekday: 'short' }) : placeholder}
