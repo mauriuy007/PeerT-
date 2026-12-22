@@ -108,6 +108,8 @@ The API will be available at `http://localhost:3000`.
 | `JWT_SECRET` | Secret used to sign JWT tokens | `change_this_in_production` |
 | `JWT_EXPIRES_IN` | Token expiration time | `7d` |
 | `GOOGLE_PLACES_API_KEY` | Google Places API (New) + Time Zone API key, backend-only | _(empty until provisioned)_ |
+| `ANTHROPIC_API_KEY` | Claude API key for the pilot and support agent, backend-only | _(empty until provisioned)_ |
+| `AI_ENABLED` | `false` turns every AI endpoint off (503) | `true` |
 | `APPLE_CLIENT_IDS` | Comma-separated Apple bundle/Services IDs accepted as token audience; empty disables Apple sign-in | `com.example.peert` |
 | `GOOGLE_CLIENT_IDS` | Comma-separated Google OAuth client IDs accepted as token audience; empty disables Google sign-in | `123-abc.apps.googleusercontent.com` |
 
@@ -141,6 +143,7 @@ All endpoints except `/api/auth/*` require a `Bearer` token in the `Authorizatio
 | `PUT` | `/api/trips/:id` | Update a trip |
 | `DELETE` | `/api/trips/:id` | Delete a trip |
 | `POST` | `/api/trips/:id/participants` | Add participant to a trip |
+| `POST` | `/api/trips/:id/recommendations` | AI destination suggestions from the pilot (read-only, 10 per user per day) |
 
 ### Bookings
 | Method | Endpoint | Description |
@@ -177,6 +180,23 @@ All endpoints except `/api/auth/*` require a `Bearer` token in the `Authorizatio
 | `POST` | `/api/destinations` | Create a destination |
 | `PUT` | `/api/destinations/:id` | Update a destination |
 | `DELETE` | `/api/destinations/:id` | Delete a destination |
+
+---
+
+## 🤖 AI features
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/trips/:id/recommendations` | Suggests 3–5 destinations. Body: `interests[]`, `budget`, `origin?`, `note?`, `language` |
+| `POST` | `/api/support/messages` | Sends a message to the support agent. Body: `message`, `conversationId?` (30 per user per day) |
+| `GET` | `/api/support/conversations/:id` | Reads one of the user's own support conversations |
+
+Both run on the backend with Claude Opus 5.6. The pilot only suggests; travellers add what they like. The support agent can read the customer's own trips and raise a ticket, nothing else. It answers from `src/ai/supportKnowledge.ts`: **update that file whenever a feature ships or changes**.
+
+- **Tickets:** there is no admin panel yet. Review them with `npx prisma studio` → `SupportTicket`.
+- **Schema:** the support tables need a migration (`npx prisma migrate dev`).
+- **Cost:** each call logs tokens and an estimated cost (`[ai] …`). Set a monthly spend limit in the Claude Console.
+- **Quality check:** `AI_EVAL_CONFIRM=yes npx ts-node scripts/ai-eval.ts` calls the real, paid API.
 
 ---
 

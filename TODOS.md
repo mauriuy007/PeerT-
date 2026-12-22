@@ -129,4 +129,9 @@ Everything below came out of the Warm Horizon design work and the voting spec. I
 - [ ] **Itinerary — mobile UI** — day-by-day view + reorder; backend CRUD exists, no screens
 - [ ] **Bookings — mobile UI** — list / add; backend CRUD exists, no screens
 - [ ] **Trip management gaps** — edit trip, delete trip, leave trip, per-participant role display (mobile `api.ts` has no `update` / `delete` calls)
-- [ ] **AI trip copilot** — _proposed, not approved_ — agentic itinerary drafting + decision facilitation; see `REQUIREMENTS.md` § “AI trip copilot (proposed)”
+- [~] **AI: pilot suggestions + support agent** — In Review (awaiting Mauricio); see `REQUIREMENTS.md` § `FR-AI`
+  - [x] Backend endpoints, daily limits, kill switch, support tables
+  - [x] Mobile: suggestions screen, support chat, consent (en / es)
+  - [ ] Claude API key + monthly spend limit, then run `scripts/ai-eval.ts`
+  - [ ] Mauricio reviews `src/ai/supportKnowledge.ts`
+  - [ ] Mention Anthropic and 30-day data retention in the privacy policy

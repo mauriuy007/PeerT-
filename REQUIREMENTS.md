@@ -407,26 +407,40 @@ and is reported.
 
 ---
 
-## AI trip copilot (proposed) — `FR-AI`
+## 15. AI — `FR-AI`
 
-**Not approved.** Captured here so it isn’t lost. Needs a Product decision before
-any of it is ticketed. Full rationale is in the session discussion / a future
-Notion page.
+Approved by Mauricio on 2026-12-22: the pilot's destination suggestions and the
+support agent. Both are implemented and awaiting review.
 
-**FR-AI-1 — Itinerary drafting** · proposed
-A backend agent that, given a trip and a free-text brief, calls the travel
-integrations and returns structured `ItineraryItem` drafts the group accepts /
-edits / rejects card by card. Agent proposes, never commits.
+**FR-AI-1 — Pilot destination suggestions** · P2 · _In Review_
+From a trip, a member picks interests and a budget and the pilot suggests 3–5
+destinations with a reason and a trade-off. Suggests only; the user adds them.
+*Acceptance:* invalid and duplicate places are dropped; no live prices or
+availability are claimed; non-members get 403; daily limit per user.
 
-**FR-AI-2 — Decision facilitation** · proposed
-The agent suggests poll options that fit the trip’s dates / budget / history and
-summarises vote results and deadlocks. The group still votes.
+**FR-AI-2 — Support agent** · P2 · _In Review_
+An in-app chat answers questions about PeerT and the customer's own trips, and
+raises a ticket when a person is needed.
+*Acceptance:* never reads another user's data; says so when it doesn't know; at most
+one ticket per conversation; signed-in users only.
 
-**FR-AI-3 — Proactive nudges** · proposed
-A scheduled agent posts suggestions to a trip on triggers (weather change, price
-drop, missing booking). Suggests only; never acts.
+**FR-AI-3 — AI consent** · P1 · _In Review_
+Before the first use, explain what is sent to Anthropic and ask for permission
+(App Store guideline 5.1.2(i)).
 
-*Cross-cutting constraints for any of the above:* server-side only; per-endpoint
-tool allowlist; monthly spend caps on the LLM and each external API; every write
-goes through the normal confirm-in-UI path; the agent never touches payments; all
-agent output is attributed and dismissible.
+### Later, not approved
+
+**FR-AI-4 — Decision facilitation** — the pilot sums up positions and proposes a
+middle ground on ties. The group still votes. Best next step once voting exists.
+
+**FR-AI-5 — Create a trip by typing** — “Lisbon with 4 friends in May” fills the form.
+
+**FR-AI-6 — Itinerary drafting** — drafts the group accepts or rejects one by one.
+
+**FR-AI-7 — Expenses from a receipt photo** — with the expenses module.
+
+**FR-AI-8 — Proactive nudges** — weather, price drops, missing bookings.
+
+*Constraints for all of the above:* server-side only; per-endpoint tool allowlist;
+monthly spend cap; every write goes through the normal confirm-in-UI path; the agent
+never touches payments; all output is identified as AI.
