@@ -9,6 +9,13 @@ export interface AuthResponse {
   user: { id: number; email: string; name: string; lastName: string };
 }
 
+/** The server answered with an error status. Network failures stay plain `Error`s. */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 let onUnauthorized: (() => void) | null = null;
 
 /**
@@ -37,7 +44,7 @@ async function request<T>(path: string, options: RequestInit, authed = false): P
   }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error ?? body.errors?.[0] ?? i18n.t('errors.unknown'));
+  if (!res.ok) throw new ApiError(body.error ?? body.errors?.[0] ?? i18n.t('errors.unknown'), res.status);
   return body as T;
 }
 
@@ -190,5 +197,61 @@ export const itineraryApi = {
     authedRequest<ItineraryItem>('/api/itinerary', token, {
       method: 'POST',
       body: JSON.stringify(data),
+    }),
+};
+
+// ---------------------------------------------------------------------------
+// AI: pilot recommendations + support agent. Both run on the backend; the app
+// never talks to the AI provider directly.
+// ---------------------------------------------------------------------------
+
+/** Mirrors INTERESTS in src/validators/aiValidator.ts. */
+export const TRIP_INTERESTS = [
+  'beach', 'nature', 'culture', 'food', 'nightlife', 'adventure', 'relax', 'shopping',
+] as const;
+export type TripInterest = (typeof TRIP_INTERESTS)[number];
+
+export const TRIP_BUDGETS = ['low', 'mid', 'high'] as const;
+export type TripBudget = (typeof TRIP_BUDGETS)[number];
+
+export interface RecommendationsInput {
+  interests: TripInterest[];
+  budget: TripBudget;
+  origin?: string;
+  note?: string;
+  language: 'en' | 'es';
+}
+
+export interface Recommendation extends CreateDestinationInput {
+  reason: string;
+  bestFor: string;
+  tradeoff: string;
+}
+
+export interface RecommendationsResult {
+  pilotMessage: string;
+  recommendations: Recommendation[];
+}
+
+export interface SupportReply {
+  conversationId: number;
+  message: { id: number; text: string };
+  /** Set when this message created or updated a support ticket. */
+  ticketId: number | null;
+}
+
+export const recommendationsApi = {
+  create: (token: string, tripId: number, data: RecommendationsInput) =>
+    authedRequest<RecommendationsResult>(`/api/trips/${tripId}/recommendations`, token, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+};
+
+export const supportApi = {
+  send: (token: string, message: string, conversationId?: number) =>
+    authedRequest<SupportReply>('/api/support/messages', token, {
+      method: 'POST',
+      body: JSON.stringify({ message, conversationId }),
     }),
 };

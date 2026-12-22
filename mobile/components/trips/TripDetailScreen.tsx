@@ -6,6 +6,8 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
+import { useTranslation } from 'react-i18next';
+import AiButton from '../ai/AiButton';
 import { useSession } from '../../context/SessionContext';
 import { tripsApi, TripDetail, Destination } from '../../services/api';
 
@@ -19,6 +21,7 @@ function formatDate(iso: string) {
 
 export default function TripDetailScreen({ route, navigation }: Props) {
   const { tripId } = route.params;
+  const { t } = useTranslation();
   const { token } = useSession();
   const [trip, setTrip] = useState<TripDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -103,6 +106,14 @@ export default function TripDetailScreen({ route, navigation }: Props) {
         </TouchableOpacity>
       </View>
 
+      <View style={styles.pilot}>
+        <AiButton
+          variant="ghost"
+          label={t('pilot.open')}
+          onPress={() => navigation.navigate('Recommendations', { tripId })}
+        />
+      </View>
+
       {destinations.length === 0 ? (
         <View style={styles.centered}>
           <Text style={styles.emptyTitle}>Sin destinos todavía</Text>
@@ -138,6 +149,7 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 12,
   },
+  pilot: { paddingHorizontal: 24, paddingBottom: 12 },
   sectionTitle: { fontSize: 18, fontWeight: '700', color: '#1E3A5F' },
   addBtn: {
     backgroundColor: '#1a6eb5',

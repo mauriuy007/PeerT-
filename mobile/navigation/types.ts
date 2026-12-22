@@ -3,4 +3,6 @@ export type RootStackParamList = {
   CreateTrip: undefined;
   TripDetail: { tripId: number };
   AddDestination: { tripId: number };
+  Recommendations: { tripId: number };
+  Support: undefined;
 };

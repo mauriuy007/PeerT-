@@ -6,8 +6,10 @@ import {
 import { useForm, Controller } from 'react-hook-form';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
+import { useTranslation } from 'react-i18next';
 import { useSession } from '../../context/SessionContext';
-import { destinationsApi, itineraryApi } from '../../services/api';
+import { DestinationLinkError, addDestinationToTrip } from '../../services/tripDestinations';
+import AiButton from '../ai/AiButton';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddDestination'>;
 
@@ -23,6 +25,7 @@ type AddDestinationFields = {
 export default function AddDestinationScreen({ route, navigation }: Props) {
   const { tripId } = route.params;
   const { token } = useSession();
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState('');
 
@@ -34,40 +37,21 @@ export default function AddDestinationScreen({ route, navigation }: Props) {
     setApiError('');
     setLoading(true);
     try {
-      const destination = await destinationsApi.create(token, {
+      await addDestinationToTrip(token, tripId, {
         city: data.city,
         country: data.country,
         countryCode: data.countryCode.toUpperCase(),
         latitude: Number(data.latitude),
         longitude: Number(data.longitude),
         timezone: data.timezone,
-      });
-
-      // Destination has no direct relation to Trip in the schema — the only
-      // way to persist "this destination belongs to this trip" is through
-      // an ItineraryItem. We create a minimal one automatically so the
-      // destination shows up on the Trip Detail screen and survives app
-      // restarts, without exposing a separate itinerary UI (out of scope
-      // for this ticket).
-      try {
-        await itineraryApi.create(token, {
-          tripId,
-          destinationId: destination.id,
-          date: new Date().toISOString(),
-          name: destination.city,
-          description: 'Agregado desde la app móvil',
-        });
-      } catch (linkError: any) {
-        setApiError(
-          `El destino se creó, pero no se pudo vincular al viaje: ${linkError.message ?? 'error desconocido'}`,
-        );
-        setLoading(false);
-        return;
-      }
-
+      }, 'Agregado desde la app móvil');
       navigation.goBack();
     } catch (e: any) {
-      setApiError(e.message ?? 'No se pudo crear el destino');
+      setApiError(
+        e instanceof DestinationLinkError
+          ? `El destino se creó, pero no se pudo vincular al viaje: ${e.message}`
+          : e.message ?? 'No se pudo crear el destino',
+      );
     } finally {
       setLoading(false);
     }
@@ -79,6 +63,11 @@ export default function AddDestinationScreen({ route, navigation }: Props) {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>Agregar destino</Text>
           <Text style={styles.subtitle}>Ingresa los datos del lugar</Text>
+          <AiButton
+            variant="ghost"
+            label={t('pilot.open')}
+            onPress={() => navigation.navigate('Recommendations', { tripId })}
+          />
 
           <View style={styles.field}>
             <Text style={styles.label}>Ciudad</Text>
