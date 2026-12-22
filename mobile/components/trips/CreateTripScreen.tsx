@@ -23,7 +23,7 @@ type CreateTripFields = {
 
 export default function CreateTripScreen({ navigation }: Props) {
   const { t } = useTranslation();
-  const { token, userId } = useSession();
+  const { token } = useSession();
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState('');
 
@@ -40,7 +40,6 @@ export default function CreateTripScreen({ navigation }: Props) {
         name: data.name.trim(),
         startDate: toUtcDate(data.startDate).toISOString(),
         endDate: toUtcDate(data.endDate).toISOString(),
-        ownerId: userId,
       });
       navigation.goBack();
     } catch (e: any) {

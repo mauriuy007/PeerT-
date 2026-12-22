@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
-import { destinationsApi, itineraryApi } from '../../services/api';
-import Screen from '../ui/Screen';
+import { destinationsApi, Destination } from '../../services/api';
 import Button from '../ui/Button';
 import TextField from '../ui/TextField';
 import { FormError } from '../ui/States';
-import { color, space, type } from '../../theme/tokens';
+import { space } from '../../theme/tokens';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'AddDestination'>;
+type Props = {
+  /** Links the new destination to the trip; throws with a user-facing message. */
+  onCreated: (destination: Destination) => Promise<void>;
+};
 
 type AddDestinationFields = {
   city: string;
@@ -24,12 +24,11 @@ type AddDestinationFields = {
 };
 
 /**
- * Manual destination entry. To be replaced by Google Places search
- * (FR-DEST-1), which fills every field from the selected place.
+ * Fallback when Places search is unavailable or doesn't know the place:
+ * every field typed by hand.
  */
-export default function AddDestinationScreen({ route, navigation }: Props) {
+export default function ManualDestinationForm({ onCreated }: Props) {
   const { t } = useTranslation();
-  const { tripId } = route.params;
   const { token } = useSession();
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState('');
@@ -50,23 +49,7 @@ export default function AddDestinationScreen({ route, navigation }: Props) {
         longitude: Number(data.longitude),
         timezone: data.timezone.trim(),
       });
-
-      // No direct Trip↔Destination relation yet: link through a minimal
-      // ItineraryItem so it shows on Trip Detail and survives restarts.
-      try {
-        await itineraryApi.create(token, {
-          tripId,
-          destinationId: destination.id,
-          date: new Date().toISOString(),
-          name: destination.city,
-          description: t('addDestination.autoDescription'),
-        });
-      } catch (linkError: any) {
-        setApiError(t('addDestination.linkError', { message: linkError.message ?? t('errors.unknown') }));
-        return;
-      }
-
-      navigation.goBack();
+      await onCreated(destination);
     } catch (e: any) {
       setApiError(e.message ?? t('addDestination.createError'));
     } finally {
@@ -80,9 +63,7 @@ export default function AddDestinationScreen({ route, navigation }: Props) {
   };
 
   return (
-    <Screen form>
-      <Text style={styles.title} accessibilityRole="header">{t('addDestination.title')}</Text>
-      <Text style={styles.subtitle}>{t('addDestination.subtitle')}</Text>
+    <View>
 
       <Controller
         control={control}
@@ -197,15 +178,11 @@ export default function AddDestinationScreen({ route, navigation }: Props) {
       <FormError message={apiError} />
 
       <Button label={t('addDestination.submit')} onPress={handleSubmit(submit)} loading={loading} />
-      <Button label={t('common.cancel')} onPress={() => navigation.goBack()} variant="text" style={styles.cancel} />
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { ...type.display, color: color.ink, marginBottom: space.xxs },
-  subtitle: { ...type.body, color: color.ink2, marginBottom: space.xl },
   row: { flexDirection: 'row', gap: space.sm },
   col: { flex: 1 },
-  cancel: { marginTop: space.sm },
 });

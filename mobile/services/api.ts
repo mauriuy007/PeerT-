@@ -9,6 +9,14 @@ export interface AuthResponse {
   user: { id: number; email: string; name: string; lastName: string };
 }
 
+/** Error from the backend, with its HTTP status so screens can pick translated copy. */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 let onUnauthorized: (() => void) | null = null;
 
 /**
@@ -26,7 +34,9 @@ async function request<T>(path: string, options: RequestInit, authed = false): P
       ...options,
       headers: { 'Content-Type': 'application/json', ...options.headers },
     });
-  } catch {
+  } catch (e: any) {
+    // A superseded search is cancelled on purpose: let callers recognise it.
+    if (e?.name === 'AbortError') throw e;
     throw new Error(i18n.t('errors.network'));
   }
   // Only authed calls treat 401 as "session over": on /api/auth/login a 401
@@ -37,7 +47,7 @@ async function request<T>(path: string, options: RequestInit, authed = false): P
   }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error ?? body.errors?.[0] ?? i18n.t('errors.unknown'));
+  if (!res.ok) throw new ApiError(body.error ?? body.errors?.[0] ?? i18n.t('errors.unknown'), res.status);
   return body as T;
 }
 
@@ -80,19 +90,22 @@ export const authApi = {
 //
 // Shapes below mirror prisma/schema.prisma + the Joi validators in
 // src/validators/{tripValidator,destinationValidator,itineraryValidator}.ts
-// exactly (read from source, not guessed). Notable backend quirks that shape
-// this file:
-//  - createTripSchema requires `ownerId` in the body even though tripService
-//    ignores it and derives the real owner from the authenticated user. We
-//    still send the logged-in user's id to satisfy validation.
-//  - Trip has NO `description` column/field anywhere in the schema/validator,
-//    so it is intentionally not part of CreateTripInput.
-//  - Destination has NO relation to Trip and NO date fields. The only way to
-//    persist "this destination belongs to this trip" is via an
-//    ItineraryItem (tripId + destinationId + date + name + description).
+// exactly (read from source, not guessed).
+//  - The trip owner is always the authenticated user (no `ownerId` sent).
+//  - A destination joins a trip through TripDestination (who proposed it and
+//    when): POST/DELETE /api/trips/:id/destinations.
+//  - Destinations come from Google Places via the backend (/destinations/search
+//    → /destinations/from-place); the key never reaches the app.
 // ---------------------------------------------------------------------------
 
 export type TripParticipantRole = 'OWNER' | 'MEMBER';
+
+/** What other members of a trip can see about a user (no email). */
+export interface TripMember {
+  id: number;
+  name: string;
+  lastName: string;
+}
 
 export interface TripParticipant {
   id: number;
@@ -100,6 +113,7 @@ export interface TripParticipant {
   tripId: number;
   role: TripParticipantRole;
   joinedAt: string;
+  user?: TripMember;
 }
 
 export interface Trip {
@@ -134,17 +148,40 @@ export interface ItineraryItem {
   destination?: Destination;
 }
 
+export interface TripDestination {
+  id: number;
+  tripId: number;
+  destinationId: number;
+  addedById: number;
+  addedAt: string;
+  destination: Destination;
+  addedBy: TripMember;
+}
+
 export interface TripDetail extends Trip {
+  participants: (TripParticipant & { user: TripMember })[];
+  destinations: TripDestination[];
   bookings: unknown[];
   expenses: unknown[];
   itineraryItems: ItineraryItem[];
+}
+
+export interface PlaceSuggestion {
+  placeId: string;
+  displayName: string;
+  formattedAddress: string;
+}
+
+/** Locale + Places session token, sent on every search call and on the final pick. */
+export interface PlacesOptions {
+  lang?: string;
+  sessionToken?: string;
 }
 
 export interface CreateTripInput {
   name: string;
   startDate: string; // ISO date string
   endDate: string; // ISO date string
-  ownerId: number;
 }
 
 export interface CreateDestinationInput {
@@ -156,13 +193,6 @@ export interface CreateDestinationInput {
   timezone: string;
 }
 
-export interface CreateItineraryItemInput {
-  tripId: number;
-  date: string;
-  destinationId: number;
-  name: string;
-  description: string;
-}
 
 export const tripsApi = {
   list: (token: string) => authedRequest<Trip[]>('/api/trips', token),
@@ -175,6 +205,15 @@ export const tripsApi = {
 
   getById: (token: string, id: number) =>
     authedRequest<TripDetail>(`/api/trips/${id}`, token),
+
+  addDestination: (token: string, tripId: number, destinationId: number) =>
+    authedRequest<TripDestination>(`/api/trips/${tripId}/destinations`, token, {
+      method: 'POST',
+      body: JSON.stringify({ destinationId }),
+    }),
+
+  removeDestination: (token: string, tripId: number, destinationId: number) =>
+    authedRequest<void>(`/api/trips/${tripId}/destinations/${destinationId}`, token, { method: 'DELETE' }),
 };
 
 export const destinationsApi = {
@@ -183,12 +222,17 @@ export const destinationsApi = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
-};
 
-export const itineraryApi = {
-  create: (token: string, data: CreateItineraryItemInput) =>
-    authedRequest<ItineraryItem>('/api/itinerary', token, {
+  search: (token: string, query: string, opts: PlacesOptions, signal?: AbortSignal) => {
+    const params = new URLSearchParams({ query });
+    if (opts.lang) params.set('lang', opts.lang);
+    if (opts.sessionToken) params.set('sessionToken', opts.sessionToken);
+    return authedRequest<PlaceSuggestion[]>(`/api/destinations/search?${params}`, token, { signal });
+  },
+
+  fromPlace: (token: string, placeId: string, opts: PlacesOptions) =>
+    authedRequest<Destination>('/api/destinations/from-place', token, {
       method: 'POST',
-      body: JSON.stringify(data),
+      body: JSON.stringify({ placeId, ...opts }),
     }),
 };

@@ -1,12 +1,12 @@
 import React, { useCallback, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { Calendar, MapPin, Plus, Users } from 'lucide-react-native';
+import { Calendar, MapPin, Plus, Users, X } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
-import { tripsApi, TripDetail, Destination } from '../../services/api';
+import { tripsApi, TripDetail, TripDestination } from '../../services/api';
 import { formatDateRange } from '../../i18n/format';
 import Screen from '../ui/Screen';
 import Button from '../ui/Button';
@@ -19,7 +19,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'TripDetail'>;
 export default function TripDetailScreen({ route, navigation }: Props) {
   const { t } = useTranslation();
   const { tripId } = route.params;
-  const { token } = useSession();
+  const { token, userId } = useSession();
   const [trip, setTrip] = useState<TripDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -42,18 +42,33 @@ export default function TripDetailScreen({ route, navigation }: Props) {
     }, [loadTrip]),
   );
 
-  // Destination has no direct FK to Trip yet; the only persisted link is via
-  // ItineraryItem (tripId + destinationId), deduped here by destination id.
-  // A first-class trip↔destination relation is the next backend change.
-  const destinations: Destination[] = trip
-    ? Array.from(
-        new Map(
-          trip.itineraryItems
-            .filter((item) => item.destination)
-            .map((item) => [item.destination!.id, item.destination!] as const),
-        ).values(),
-      )
-    : [];
+  const destinations: TripDestination[] = trip?.destinations ?? [];
+  const isOwner = !!trip?.participants.some((p) => p.userId === userId && p.role === 'OWNER');
+
+  // Mirrors the backend rule: whoever proposed it, or the trip owner.
+  const canRemove = (item: TripDestination) => item.addedById === userId || isOwner;
+
+  const confirmRemove = (item: TripDestination) => {
+    const city = item.destination.city;
+    Alert.alert(t('tripDetail.removeTitle'), t('tripDetail.removeMessage', { city }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('tripDetail.remove'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await tripsApi.removeDestination(token, tripId, item.destinationId);
+            setTrip((prev) => prev && {
+              ...prev,
+              destinations: prev.destinations.filter((d) => d.id !== item.id),
+            });
+          } catch (e: any) {
+            Alert.alert(t('tripDetail.removeError'), e.message ?? t('errors.unknown'));
+          }
+        },
+      },
+    ]);
+  };
 
   if (loading) return <Screen><LoadingState /></Screen>;
   if (error || !trip) {
@@ -112,19 +127,37 @@ export default function TripDetailScreen({ route, navigation }: Props) {
               <Button label={t('tripDetail.addDestination')} onPress={goAdd} icon={Plus} variant="ghost" />
             </View>
           }
-          renderItem={({ item }) => (
-            <Card accessibilityLabel={`${item.city}, ${item.country}`} style={styles.card}>
-              <View style={styles.destRow}>
-                <View style={styles.pinChip}>
-                  <MapPin color={color.primary} size={layout.iconSize} strokeWidth={layout.iconStroke} />
+          renderItem={({ item }) => {
+            const { city, country } = item.destination;
+            const addedBy = item.addedById === userId
+              ? t('tripDetail.addedByYou')
+              : t('tripDetail.addedBy', { name: item.addedBy.name });
+            return (
+              <Card accessibilityLabel={`${city}, ${country}. ${addedBy}`} style={styles.card}>
+                <View style={styles.destRow}>
+                  <View style={styles.pinChip}>
+                    <MapPin color={color.primary} size={layout.iconSize} strokeWidth={layout.iconStroke} />
+                  </View>
+                  <View style={styles.destText}>
+                    <Text style={styles.cardTitle}>{city}</Text>
+                    <Text style={styles.cardSubtitle}>{country}</Text>
+                    <Text style={styles.addedBy}>{addedBy}</Text>
+                  </View>
+                  {canRemove(item) ? (
+                    <Pressable
+                      onPress={() => confirmRemove(item)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('tripDetail.removeA11y', { city })}
+                      hitSlop={8}
+                      style={({ pressed }) => [styles.removeButton, pressed && styles.removePressed]}
+                    >
+                      <X color={color.ink2} size={20} strokeWidth={layout.iconStroke} />
+                    </Pressable>
+                  ) : null}
                 </View>
-                <View style={styles.destText}>
-                  <Text style={styles.cardTitle}>{item.city}</Text>
-                  <Text style={styles.cardSubtitle}>{item.country}</Text>
-                </View>
-              </View>
-            </Card>
-          )}
+              </Card>
+            );
+          }}
         />
       )}
     </Screen>
@@ -163,4 +196,13 @@ const styles = StyleSheet.create({
   destText: { flex: 1, gap: space.xxs },
   cardTitle: { ...type.h3, color: color.ink },
   cardSubtitle: { ...type.caption, color: color.ink2 },
+  addedBy: { ...type.caption, color: color.ink2, fontStyle: 'italic' },
+  removeButton: {
+    width: layout.minTouchTarget,
+    height: layout.minTouchTarget,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  removePressed: { backgroundColor: color.panel },
 });
