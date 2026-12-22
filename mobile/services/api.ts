@@ -8,7 +8,17 @@ export interface AuthResponse {
   user: { id: number; email: string; name: string; lastName: string };
 }
 
-async function request<T>(path: string, options: RequestInit): Promise<T> {
+let onUnauthorized: (() => void) | null = null;
+
+/**
+ * Registers what to do when an authenticated call gets a 401 (expired or invalid
+ * token). SessionProvider sets this to `signOut`, which routes back to Auth.
+ */
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
+
+async function request<T>(path: string, options: RequestInit, authed = false): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${BASE_URL}${path}`, {
@@ -18,6 +28,12 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
   } catch {
     throw new Error('No se pudo conectar con el servidor. Verifica tu conexión.');
   }
+  // Only authed calls treat 401 as "session over": on /api/auth/login a 401
+  // just means wrong credentials and must surface as a form error.
+  if (authed && res.status === 401) {
+    onUnauthorized?.();
+    throw new Error('Tu sesión expiró. Inicia sesión de nuevo.');
+  }
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error ?? body.errors?.[0] ?? 'Error desconocido');
@@ -26,10 +42,11 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
 
 /** Same as `request`, but attaches the Bearer token required by every route behind `authenticate`. */
 function authedRequest<T>(path: string, token: string, options: RequestInit = {}): Promise<T> {
-  return request<T>(path, {
-    ...options,
-    headers: { Authorization: `Bearer ${token}`, ...options.headers },
-  });
+  return request<T>(
+    path,
+    { ...options, headers: { Authorization: `Bearer ${token}`, ...options.headers } },
+    true,
+  );
 }
 
 export const authApi = {

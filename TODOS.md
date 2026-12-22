@@ -87,13 +87,13 @@ Every top-level bullet names its board ticket verbatim; sub-bullets are the conc
 
 ### To Do
 
-- [~] **Wire mobile auth screens to backend signup/login endpoints** — _High_
+- [~] **Wire mobile auth screens to backend signup/login endpoints** — _High_ — In Review (awaiting Mauricio)
   - [x] Core wiring done — `LoginForm` / `RegisterForm` call real `/api/auth/login` + `/api/auth/signup` and receive a JWT
-  - [ ] Persist the token with `expo-secure-store`
-  - [ ] Session bootstrap on launch — skip the Auth screen when a valid token exists
-  - [ ] Post-auth navigation into Home (today it’s an in-memory `useState` handoff, lost on reload)
-  - [ ] Logout — clear the stored token, return to Auth
-  - [ ] 401 handling in `api.ts` `request()` — bounce to Auth on an expired / invalid token
+  - [x] Persist the token with `expo-secure-store` (`mobile/services/sessionStorage.ts`)
+  - [x] Session bootstrap on launch — skip the Auth screen when a stored, unexpired token exists
+  - [x] Post-auth navigation into Home — `App.tsx` renders Auth vs `MainNavigator` from `SessionContext` status
+  - [x] Logout — “Salir” in the Home header clears the stored token and returns to Auth
+  - [x] 401 handling in `api.ts` — any authed call returning 401 signs out and bounces to Auth
 - [ ] **Fix Google Places API key + verify placesService end-to-end** — _High_
   - [ ] Depends on the Product ticket *“Replace Google Places API key…”*
   - [ ] Verify `placesService.ts` request/response shape against a real key

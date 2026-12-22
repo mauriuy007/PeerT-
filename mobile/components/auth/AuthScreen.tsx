@@ -14,7 +14,7 @@ import { AuthResponse } from '../../services/api';
 type AuthView = 'login' | 'register';
 
 type Props = {
-  onAuthenticated: (token: string, user: AuthResponse['user']) => void;
+  onAuthenticated: (token: string, user: AuthResponse['user']) => void | Promise<void>;
 };
 
 export default function AuthScreen({ onAuthenticated }: Props) {

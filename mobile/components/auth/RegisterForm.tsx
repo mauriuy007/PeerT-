@@ -15,7 +15,7 @@ type RegisterFields = {
 };
 
 type Props = {
-  onSuccess: (token: string, user: AuthResponse['user']) => void;
+  onSuccess: (token: string, user: AuthResponse['user']) => void | Promise<void>;
   onGoLogin: () => void;
 };
 
@@ -34,7 +34,7 @@ export default function RegisterForm({ onSuccess, onGoLogin }: Props) {
     setLoading(true);
     try {
       const res = await authApi.register(data.name, data.lastName, data.email, data.password);
-      onSuccess(res.token, res.user);
+      await onSuccess(res.token, res.user);
     } catch (e: any) {
       setApiError(e.message);
     } finally {

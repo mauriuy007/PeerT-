@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
@@ -8,14 +8,30 @@ import Animated, {
 import PeerTSplash from './components/PeerTSplash';
 import AuthScreen from './components/auth/AuthScreen';
 import MainNavigator from './navigation/MainNavigator';
-import { SessionProvider, Session } from './context/SessionContext';
-import { AuthResponse } from './services/api';
-
-type Phase = 'splash' | 'transitioning' | 'auth' | 'main';
+import { SessionProvider, useAuth } from './context/SessionContext';
 
 export default function App() {
-  const [phase, setPhase] = useState<Phase>('splash');
-  const [session, setSession] = useState<Session | null>(null);
+  return (
+    <SessionProvider>
+      <AppShell />
+    </SessionProvider>
+  );
+}
+
+/**
+ * Which tree renders is derived from the auth status (React Navigation's
+ * "auth flow" pattern): signed in → MainNavigator, signed out → AuthScreen.
+ * Logging out or a 401 flips the status, which unmounts the navigator and
+ * discards its stack.
+ */
+function AppShell() {
+  const { status, signIn } = useAuth();
+  const [splashFinished, setSplashFinished] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
+
+  // Reveal once the splash animation is done AND the stored session was read.
+  // `status` never returns to 'loading', so this flips to true exactly once.
+  const ready = splashFinished && status !== 'loading';
 
   const splashOpacity = useSharedValue(1);
   const authOpacity = useSharedValue(0);
@@ -23,47 +39,47 @@ export default function App() {
   const splashStyle = useAnimatedStyle(() => ({ opacity: splashOpacity.value }));
   const authStyle = useAnimatedStyle(() => ({ opacity: authOpacity.value }));
 
-  const handleSplashFinish = () => {
-    setPhase('transitioning');
+  useEffect(() => {
+    if (!ready) return;
     splashOpacity.value = withTiming(0, { duration: 500, easing: Easing.out(Easing.cubic) });
+    // Auth stays at full opacity afterwards, so it is visible after a later logout too.
     authOpacity.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.cubic) });
-    setTimeout(() => setPhase('auth'), 700);
-  };
+    const timer = setTimeout(() => setShowSplash(false), 700);
+    return () => clearTimeout(timer);
+  }, [ready]);
 
-  // Minimal login -> Home handoff. Token persistence (expo-secure-store),
-  // session bootstrap on app launch, logout, and 401 handling belong to the
-  // companion ticket "Wire mobile auth screens to backend signup/login
-  // endpoints" and are intentionally not implemented here — this session is
-  // in-memory only and is lost on app restart.
-  const handleAuthenticated = (newToken: string, user: AuthResponse['user']) => {
-    setSession({ token: newToken, userId: user.id });
-    setPhase('main');
-  };
+  const handleSplashFinish = useCallback(() => setSplashFinished(true), []);
+
+  const handleAuthenticated = useCallback(
+    (token: string) => signIn(token),
+    [signIn],
+  );
 
   return (
     <View style={styles.root}>
-      <StatusBar style={phase === 'main' ? 'dark' : 'light'} />
+      <StatusBar style={ready && status === 'signedIn' ? 'dark' : 'light'} />
 
-      {(phase === 'splash' || phase === 'transitioning') && (
-        <Animated.View style={[StyleSheet.absoluteFill, splashStyle]}>
-          <PeerTSplash onFinish={handleSplashFinish} />
-        </Animated.View>
-      )}
-
-      {(phase === 'transitioning' || phase === 'auth') && (
+      {ready && status === 'signedOut' && (
         <Animated.View style={[StyleSheet.absoluteFill, authStyle]}>
           <AuthScreen onAuthenticated={handleAuthenticated} />
         </Animated.View>
       )}
 
-      {phase === 'main' && session && (
+      {ready && status === 'signedIn' && (
         <View style={StyleSheet.absoluteFill}>
-          <SessionProvider session={session}>
-            <NavigationContainer>
-              <MainNavigator />
-            </NavigationContainer>
-          </SessionProvider>
+          <NavigationContainer>
+            <MainNavigator />
+          </NavigationContainer>
         </View>
+      )}
+
+      {showSplash && (
+        <Animated.View
+          style={[StyleSheet.absoluteFill, splashStyle]}
+          pointerEvents={ready ? 'none' : 'auto'}
+        >
+          <PeerTSplash onFinish={handleSplashFinish} />
+        </Animated.View>
       )}
     </View>
   );

@@ -9,7 +9,7 @@ import { authApi, AuthResponse } from '../../services/api';
 type LoginFields = { email: string; password: string };
 
 type Props = {
-  onSuccess: (token: string, user: AuthResponse['user']) => void;
+  onSuccess: (token: string, user: AuthResponse['user']) => void | Promise<void>;
   onGoRegister: () => void;
 };
 
@@ -26,7 +26,7 @@ export default function LoginForm({ onSuccess, onGoRegister }: Props) {
     setLoading(true);
     try {
       const res = await authApi.login(data.email, data.password);
-      onSuccess(res.token, res.user);
+      await onSuccess(res.token, res.user);
     } catch (e: any) {
       setApiError(e.message);
     } finally {
