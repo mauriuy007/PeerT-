@@ -3,7 +3,7 @@ import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { Calendar, MapPin, Plus, Users, X } from 'lucide-react-native';
+import { Calendar, ChevronRight, MapPin, Plus, Users, X } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
 import { tripsApi, TripDetail, TripDestination } from '../../services/api';
@@ -87,10 +87,18 @@ export default function TripDetailScreen({ route, navigation }: Props) {
             {formatDateRange(trip.startDate, trip.endDate)}
           </Text>
         </View>
-        <View style={styles.meta}>
-          <Users color={color.ink2} size={18} strokeWidth={layout.iconStroke} />
-          <Text style={styles.metaText}>{t('home.participantCount', { count: trip.participants.length })}</Text>
-        </View>
+        <Pressable
+          onPress={() => navigation.navigate('Travellers', { tripId })}
+          accessibilityRole="button"
+          accessibilityHint={t('travellers.headerTitle')}
+          style={({ pressed }) => [styles.meta, styles.travellersLink, pressed && styles.linkPressed]}
+        >
+          <Users color={color.secondaryButton} size={18} strokeWidth={layout.iconStroke} />
+          <Text style={[styles.metaText, styles.linkText]}>
+            {t('home.participantCount', { count: trip.participants.length })}
+          </Text>
+          <ChevronRight color={color.secondaryButton} size={18} strokeWidth={layout.iconStroke} />
+        </Pressable>
       </View>
 
       <View style={styles.sectionHeader}>
@@ -171,6 +179,14 @@ const styles = StyleSheet.create({
   title: { ...type.display, color: color.ink, marginBottom: space.xxs },
   meta: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   metaText: { ...type.caption, color: color.ink2, flexShrink: 1 },
+  travellersLink: {
+    alignSelf: 'flex-start',
+    minHeight: layout.minTouchTarget,
+    paddingRight: space.xs,
+    borderRadius: radius.sm,
+  },
+  linkPressed: { backgroundColor: color.secondaryTint },
+  linkText: { color: color.secondaryButton, fontWeight: '600' },
   sectionHeader: {
     flexDirection: 'row',
     flexWrap: 'wrap',

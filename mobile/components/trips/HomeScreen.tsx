@@ -1,12 +1,12 @@
 import React, { useCallback, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
-import { Calendar, ChevronRight, Luggage, Plus, Users } from 'lucide-react-native';
+import { Calendar, ChevronRight, KeyRound, Luggage, Plus, Users } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
-import { tripsApi, Trip } from '../../services/api';
+import { invitesApi, MyInvite, tripsApi, Trip } from '../../services/api';
 import { formatDateRange } from '../../i18n/format';
 import Screen from '../ui/Screen';
 import Button from '../ui/Button';
@@ -20,6 +20,8 @@ export default function HomeScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const { token } = useSession();
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [invites, setInvites] = useState<MyInvite[]>([]);
+  const [busyInvite, setBusyInvite] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -28,7 +30,13 @@ export default function HomeScreen({ navigation }: Props) {
     if (!opts?.silent) setLoading(true);
     setError('');
     try {
-      setTrips(await tripsApi.list(token));
+      // Invites are a bonus on this screen: if they fail, still show the trips.
+      const [tripList, inviteList] = await Promise.all([
+        tripsApi.list(token),
+        invitesApi.mine(token).catch(() => [] as MyInvite[]),
+      ]);
+      setTrips(tripList);
+      setInvites(inviteList);
     } catch (e: any) {
       setError(e.message ?? t('home.loadError'));
     } finally {
@@ -50,6 +58,66 @@ export default function HomeScreen({ navigation }: Props) {
   };
 
   const goCreate = () => navigation.navigate('CreateTrip');
+  const goJoin = () => navigation.navigate('JoinTrip');
+
+  const respond = async (invite: MyInvite, accept: boolean) => {
+    setBusyInvite(invite.id);
+    try {
+      if (accept) {
+        const { tripId } = await invitesApi.accept(token, invite.id);
+        setInvites((prev) => prev.filter((i) => i.id !== invite.id));
+        navigation.navigate('TripDetail', { tripId });
+      } else {
+        await invitesApi.decline(token, invite.id);
+        setInvites((prev) => prev.filter((i) => i.id !== invite.id));
+      }
+    } catch (e: any) {
+      Alert.alert(t('home.inviteError'), e.message ?? t('errors.unknown'));
+      loadTrips({ silent: true });
+    } finally {
+      setBusyInvite(null);
+    }
+  };
+
+  const invitesBlock = invites.length > 0 ? (
+    <View style={styles.invites}>
+      <Text style={styles.sectionTitle} accessibilityRole="header">{t('home.invitesTitle')}</Text>
+      {invites.map((invite) => {
+        const from = t('home.inviteFrom', { name: invite.invitedBy.name });
+        const dates = formatDateRange(invite.trip.startDate, invite.trip.endDate);
+        return (
+          <Card key={invite.id} style={styles.inviteCard}>
+            <View accessible accessibilityLabel={`${from} ${invite.trip.name}, ${dates}`}>
+              <Text style={styles.inviteFrom}>{from}</Text>
+              <Text style={styles.cardTitle}>{invite.trip.name}</Text>
+              <View style={styles.meta}>
+                <Calendar color={color.ink2} size={18} strokeWidth={layout.iconStroke} />
+                <Text style={styles.metaText}>{dates}</Text>
+              </View>
+            </View>
+            <View style={styles.inviteActions}>
+              <Button
+                label={t('home.decline')}
+                onPress={() => respond(invite, false)}
+                variant="text"
+                fullWidth={false}
+                disabled={busyInvite !== null}
+              />
+              <Button
+                label={t('home.accept')}
+                onPress={() => respond(invite, true)}
+                fullWidth={false}
+                loading={busyInvite === invite.id}
+                disabled={busyInvite !== null}
+              />
+            </View>
+          </Card>
+        );
+      })}
+    </View>
+  ) : null;
+
+  const joinButton = <Button label={t('home.joinWithCode')} onPress={goJoin} icon={KeyRound} variant="text" />;
 
   let body: React.ReactNode;
   if (loading) {
@@ -58,12 +126,20 @@ export default function HomeScreen({ navigation }: Props) {
     body = <ErrorState message={error} onRetry={() => loadTrips()} />;
   } else if (trips.length === 0) {
     body = (
-      <EmptyState
-        icon={Luggage}
-        title={t('home.emptyTitle')}
-        subtitle={t('home.emptySubtitle')}
-        action={<Button label={t('home.createTrip')} onPress={goCreate} icon={Plus} />}
-      />
+      <>
+        {invitesBlock ? <View style={styles.listContent}>{invitesBlock}</View> : null}
+        <EmptyState
+          icon={Luggage}
+          title={t('home.emptyTitle')}
+          subtitle={t('home.emptySubtitle')}
+          action={(
+            <View style={styles.emptyActions}>
+              <Button label={t('home.createTrip')} onPress={goCreate} icon={Plus} />
+              {joinButton}
+            </View>
+          )}
+        />
+      </>
     );
   } else {
     body = (
@@ -72,7 +148,13 @@ export default function HomeScreen({ navigation }: Props) {
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.primary} />}
-        ListFooterComponent={<Button label={t('home.newTrip')} onPress={goCreate} icon={Plus} variant="ghost" />}
+        ListHeaderComponent={invitesBlock}
+        ListFooterComponent={(
+          <View style={styles.footer}>
+            <Button label={t('home.newTrip')} onPress={goCreate} icon={Plus} variant="ghost" />
+            {joinButton}
+          </View>
+        )}
         renderItem={({ item }) => {
           const dates = formatDateRange(item.startDate, item.endDate);
           const people = t('home.participantCount', { count: item.participants.length });
@@ -123,4 +205,11 @@ const styles = StyleSheet.create({
   cardTitle: { ...type.h3, color: color.ink },
   meta: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   metaText: { ...type.caption, color: color.ink2, flexShrink: 1 },
+  footer: { gap: space.xs },
+  emptyActions: { gap: space.xs, alignSelf: 'stretch' },
+  invites: { marginBottom: space.lg },
+  sectionTitle: { ...type.h2, color: color.ink, marginBottom: space.sm },
+  inviteCard: { borderColor: color.primary, backgroundColor: color.primaryTint },
+  inviteFrom: { ...type.caption, color: color.ink2, marginBottom: space.xxs },
+  inviteActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.xs, marginTop: space.md },
 });
