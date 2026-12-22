@@ -16,6 +16,8 @@ model User {
   appleId              String?               @unique
   googleId             String?               @unique
   tripParticipants     TripParticipant[]
+  destinationsAdded    TripDestination[]
+  invitesSent          TripInvite[]
   supportConversations SupportConversation[]
 }
 
@@ -25,10 +27,54 @@ model Trip {
   startDate      DateTime
   endDate        DateTime
   createdAt      DateTime          @default(now())
+  /// Shareable join code (10 chars, no ambiguous characters). Reset by the owner.
+  inviteCode     String            @unique
   participants   TripParticipant[]
   bookings       Booking[]
   expenses       Expense[]
   itineraryItems ItineraryItem[]
+  destinations   TripDestination[]
+  invites        TripInvite[]
+}
+
+enum EmailDeliveryStatus {
+  SENT
+  FAILED
+  SKIPPED
+}
+
+/// A pending invitation by email. Rows exist only while pending: accepting,
+/// declining or revoking deletes them.
+model TripInvite {
+  id          Int                 @id @default(autoincrement())
+  tripId      Int
+  email       String
+  invitedById Int
+  createdAt   DateTime            @default(now())
+  expiresAt   DateTime
+  emailStatus EmailDeliveryStatus
+  trip        Trip                @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  invitedBy   User                @relation(fields: [invitedById], references: [id])
+
+  @@unique([tripId, email])
+  @@index([email])
+}
+
+/// A destination proposed for a trip, and who proposed it. Candidates for the
+/// group vote (MVP: every participant adds destinations, then the group votes).
+model TripDestination {
+  id            Int         @id @default(autoincrement())
+  tripId        Int
+  destinationId Int
+  /// Null once whoever proposed it deleted their account.
+  addedById     Int?
+  addedAt       DateTime    @default(now())
+  trip          Trip        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  destination   Destination @relation(fields: [destinationId], references: [id])
+  addedBy       User?       @relation(fields: [addedById], references: [id], onDelete: SetNull)
+
+  @@unique([tripId, destinationId])
+  @@index([tripId])
 }
 
 model TripParticipant {
@@ -108,7 +154,7 @@ model ItineraryItem {
 }
 
 model Destination {
-  id             Int             @id @default(autoincrement())
+  id             Int               @id @default(autoincrement())
   city           String
   country        String
   countryCode    String
@@ -117,8 +163,9 @@ model Destination {
   timezone       String
   description    String?
   imageUrl       String?
-  externalId     String?         @unique
+  externalId     String?           @unique
   itineraryItems ItineraryItem[]
+  trips          TripDestination[]
 }
 
 model SupportConversation {

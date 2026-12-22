@@ -92,7 +92,7 @@ export async function recommendDestinations(
   input: RecommendationInput,
 ): Promise<RecommendationResult> {
   const trip = await getTripById(tripId);
-  const existing = trip.itineraryItems.map((item) => item.destination);
+  const existing = trip.destinations.map((item) => item.destination);
 
   // Only what is needed to recommend: no names, emails or trip title.
   const context = {

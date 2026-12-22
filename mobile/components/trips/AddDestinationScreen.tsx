@@ -1,272 +1,220 @@
-import React, { useState } from 'react';
-import {
-  View, Text, TextInput, TouchableOpacity, ActivityIndicator,
-  StyleSheet, SafeAreaView, ScrollView, KeyboardAvoidingView, Platform,
-} from 'react-native';
-import { useForm, Controller } from 'react-hook-form';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { RootStackParamList } from '../../navigation/types';
 import { useTranslation } from 'react-i18next';
+import { MapPin } from 'lucide-react-native';
+import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
-import { DestinationLinkError, addDestinationToTrip } from '../../services/tripDestinations';
-import AiButton from '../ai/AiButton';
+import { ApiError, destinationsApi, Destination, PlaceSuggestion, tripsApi } from '../../services/api';
+import Screen from '../ui/Screen';
+import Button from '../ui/Button';
+import Card from '../ui/Card';
+import TextField from '../ui/TextField';
+import { FormError } from '../ui/States';
+import ManualDestinationForm from './ManualDestinationForm';
+import { color, layout, radius, space, type } from '../../theme/tokens';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddDestination'>;
 
-type AddDestinationFields = {
-  city: string;
-  country: string;
-  countryCode: string;
-  latitude: string;
-  longitude: string;
-  timezone: string;
-};
+const MIN_QUERY = 2;
+const DEBOUNCE_MS = 300;
 
+/**
+ * Places session token: groups the keystroke searches and the final pick into
+ * one billed session. It only needs to be unique, not secret.
+ */
+function newSessionToken(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  let out = '';
+  for (let i = 0; i < 32; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+/**
+ * Search a city (Google Places via the backend), pick it, and it is proposed
+ * for this trip under the current user's name. Manual entry stays as fallback.
+ */
 export default function AddDestinationScreen({ route, navigation }: Props) {
+  const { t, i18n } = useTranslation();
   const { tripId } = route.params;
   const { token } = useSession();
-  const { t } = useTranslation();
-  const [loading, setLoading] = useState(false);
-  const [apiError, setApiError] = useState('');
+  const lang = i18n.language === 'pseudo' ? 'en' : i18n.language;
 
-  const { control, handleSubmit, formState: { errors } } = useForm<AddDestinationFields>({
-    defaultValues: { city: '', country: '', countryCode: '', latitude: '', longitude: '', timezone: '' },
-  });
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<PlaceSuggestion[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [searchUnavailable, setSearchUnavailable] = useState(false);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [addError, setAddError] = useState('');
+  const [manual, setManual] = useState(false);
+  const sessionToken = useRef(newSessionToken());
 
-  const submit = async (data: AddDestinationFields) => {
-    setApiError('');
-    setLoading(true);
+  useEffect(() => {
+    const q = query.trim();
+    setSearchError('');
+    if (q.length < MIN_QUERY) {
+      setResults([]);
+      setSearching(false);
+      return;
+    }
+    const controller = new AbortController();
+    setSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const found = await destinationsApi.search(
+          token, q, { lang, sessionToken: sessionToken.current }, controller.signal,
+        );
+        setResults(found);
+      } catch (e: any) {
+        if (e?.name === 'AbortError') return;
+        setResults([]);
+        if (e instanceof ApiError && e.status >= 500) {
+          setSearchUnavailable(true);
+          setSearchError(t('addDestination.searchUnavailable'));
+        } else if (e instanceof ApiError && e.status === 429) {
+          setSearchError(t('addDestination.searchBusy'));
+        } else {
+          setSearchError(e.message ?? t('errors.unknown'));
+        }
+      } finally {
+        if (!controller.signal.aborted) setSearching(false);
+      }
+    }, DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, token, lang, t]);
+
+  const linkToTrip = async (destination: Destination) => {
     try {
-      await addDestinationToTrip(token, tripId, {
-        city: data.city,
-        country: data.country,
-        countryCode: data.countryCode.toUpperCase(),
-        latitude: Number(data.latitude),
-        longitude: Number(data.longitude),
-        timezone: data.timezone,
-      }, 'Agregado desde la app móvil');
-      navigation.goBack();
+      await tripsApi.addDestination(token, tripId, destination.id);
     } catch (e: any) {
-      setApiError(
-        e instanceof DestinationLinkError
-          ? `El destino se creó, pero no se pudo vincular al viaje: ${e.message}`
-          : e.message ?? 'No se pudo crear el destino',
-      );
+      if (e instanceof ApiError && e.status === 409) {
+        throw new Error(t('addDestination.alreadyAdded', { city: destination.city }));
+      }
+      throw e;
+    }
+    navigation.goBack();
+  };
+
+  const pick = async (place: PlaceSuggestion) => {
+    if (adding) return;
+    setAddError('');
+    setAdding(place.placeId);
+    try {
+      const destination = await destinationsApi.fromPlace(token, place.placeId, {
+        lang,
+        sessionToken: sessionToken.current,
+      });
+      // The details call closes the billing session; a new search starts a new one.
+      sessionToken.current = newSessionToken();
+      await linkToTrip(destination);
+    } catch (e: any) {
+      setAddError(e.message ?? t('addDestination.createError'));
     } finally {
-      setLoading(false);
+      setAdding(null);
     }
   };
 
+  const showNoResults = !searching && !searchError && query.trim().length >= MIN_QUERY && results.length === 0;
+
   return (
-    <SafeAreaView style={styles.root}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text style={styles.title}>Agregar destino</Text>
-          <Text style={styles.subtitle}>Ingresa los datos del lugar</Text>
-          <AiButton
-            variant="ghost"
-            label={t('pilot.open')}
-            onPress={() => navigation.navigate('Recommendations', { tripId })}
+    <Screen form>
+      <Text style={styles.title} accessibilityRole="header">{t('addDestination.title')}</Text>
+      <Text style={styles.subtitle}>
+        {manual ? t('addDestination.subtitle') : t('addDestination.searchSubtitle')}
+      </Text>
+
+      {manual ? (
+        <>
+          <ManualDestinationForm onCreated={linkToTrip} />
+          {!searchUnavailable ? (
+            <Button
+              label={t('addDestination.backToSearch')}
+              onPress={() => setManual(false)}
+              variant="text"
+              style={styles.secondary}
+            />
+          ) : null}
+        </>
+      ) : (
+        <>
+          <TextField
+            label={t('addDestination.searchLabel')}
+            placeholder={t('addDestination.searchPlaceholder')}
+            value={query}
+            onChangeText={setQuery}
+            autoCorrect={false}
+            autoFocus
+            returnKeyType="search"
           />
 
-          <View style={styles.field}>
-            <Text style={styles.label}>Ciudad</Text>
-            <Controller
-              control={control}
-              name="city"
-              rules={{ required: 'La ciudad es requerida' }}
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  style={[styles.input, errors.city && styles.inputError]}
-                  placeholder="Roma"
-                  placeholderTextColor="#94A3B8"
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  value={value}
-                />
-              )}
-            />
-            {errors.city && <Text style={styles.fieldError}>{errors.city.message}</Text>}
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label}>País</Text>
-            <Controller
-              control={control}
-              name="country"
-              rules={{ required: 'El país es requerido' }}
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  style={[styles.input, errors.country && styles.inputError]}
-                  placeholder="Italia"
-                  placeholderTextColor="#94A3B8"
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  value={value}
-                />
-              )}
-            />
-            {errors.country && <Text style={styles.fieldError}>{errors.country.message}</Text>}
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label}>Código de país (2 letras)</Text>
-            <Controller
-              control={control}
-              name="countryCode"
-              rules={{
-                required: 'Requerido',
-                pattern: { value: /^[A-Za-z]{2}$/, message: 'Deben ser 2 letras, ej. IT' },
-              }}
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  style={[styles.input, errors.countryCode && styles.inputError]}
-                  placeholder="IT"
-                  placeholderTextColor="#94A3B8"
-                  autoCapitalize="characters"
-                  maxLength={2}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  value={value}
-                />
-              )}
-            />
-            {errors.countryCode && <Text style={styles.fieldError}>{errors.countryCode.message}</Text>}
-          </View>
-
-          <View style={styles.row}>
-            <View style={[styles.field, { flex: 1 }]}>
-              <Text style={styles.label}>Latitud</Text>
-              <Controller
-                control={control}
-                name="latitude"
-                rules={{
-                  required: 'Requerida',
-                  validate: (v) => {
-                    const n = Number(v);
-                    return (!Number.isNaN(n) && n >= -90 && n <= 90) || 'Entre -90 y 90';
-                  },
-                }}
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    style={[styles.input, errors.latitude && styles.inputError]}
-                    placeholder="41.9028"
-                    placeholderTextColor="#94A3B8"
-                    keyboardType="numbers-and-punctuation"
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    value={value}
-                  />
-                )}
-              />
-              {errors.latitude && <Text style={styles.fieldError}>{errors.latitude.message}</Text>}
+          {searching ? (
+            <View style={styles.status} accessibilityLiveRegion="polite">
+              <ActivityIndicator color={color.primary} />
+              <Text style={styles.statusText}>{t('addDestination.searching')}</Text>
             </View>
-            <View style={[styles.field, { flex: 1 }]}>
-              <Text style={styles.label}>Longitud</Text>
-              <Controller
-                control={control}
-                name="longitude"
-                rules={{
-                  required: 'Requerida',
-                  validate: (v) => {
-                    const n = Number(v);
-                    return (!Number.isNaN(n) && n >= -180 && n <= 180) || 'Entre -180 y 180';
-                  },
-                }}
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    style={[styles.input, errors.longitude && styles.inputError]}
-                    placeholder="12.4964"
-                    placeholderTextColor="#94A3B8"
-                    keyboardType="numbers-and-punctuation"
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    value={value}
-                  />
-                )}
-              />
-              {errors.longitude && <Text style={styles.fieldError}>{errors.longitude.message}</Text>}
-            </View>
-          </View>
+          ) : null}
 
-          <View style={styles.field}>
-            <Text style={styles.label}>Zona horaria</Text>
-            <Controller
-              control={control}
-              name="timezone"
-              rules={{ required: 'La zona horaria es requerida' }}
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  style={[styles.input, errors.timezone && styles.inputError]}
-                  placeholder="Europe/Rome"
-                  placeholderTextColor="#94A3B8"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  value={value}
-                />
-              )}
-            />
-            {errors.timezone && <Text style={styles.fieldError}>{errors.timezone.message}</Text>}
-          </View>
+          {showNoResults ? (
+            <Text style={styles.statusText} accessibilityLiveRegion="polite">
+              {t('addDestination.noResults')}
+            </Text>
+          ) : null}
 
-          {apiError ? <Text style={styles.apiError}>{apiError}</Text> : null}
+          <FormError message={searchError || addError} />
 
-          <TouchableOpacity
-            style={[styles.primaryBtn, loading && styles.btnDisabled]}
-            onPress={handleSubmit(submit)}
-            disabled={loading}
-            activeOpacity={0.85}
-          >
-            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>Agregar destino</Text>}
-          </TouchableOpacity>
+          {results.map((place) => (
+            <Card
+              key={place.placeId}
+              onPress={() => pick(place)}
+              accessibilityLabel={t('addDestination.pickA11y', { place: place.formattedAddress })}
+            >
+              <View style={styles.resultRow}>
+                <View style={styles.pinChip}>
+                  <MapPin color={color.primary} size={layout.iconSize} strokeWidth={layout.iconStroke} />
+                </View>
+                <View style={styles.resultText}>
+                  <Text style={styles.resultTitle}>{place.displayName}</Text>
+                  <Text style={styles.resultSubtitle}>{place.formattedAddress}</Text>
+                </View>
+                {adding === place.placeId ? <ActivityIndicator color={color.primary} /> : null}
+              </View>
+            </Card>
+          ))}
 
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.cancelRow}>
-            <Text style={styles.cancelText}>Cancelar</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          <Button
+            label={t('addDestination.enterManually')}
+            onPress={() => setManual(true)}
+            variant={searchUnavailable ? 'secondary' : 'text'}
+            style={styles.secondary}
+          />
+        </>
+      )}
+
+      <Button label={t('common.cancel')} onPress={() => navigation.goBack()} variant="text" />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#fff' },
-  flex: { flex: 1 },
-  content: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 40 },
-  title: { fontSize: 26, fontWeight: '700', color: '#1E3A5F', marginBottom: 4 },
-  subtitle: { fontSize: 14, color: '#64748B', marginBottom: 28 },
-  row: { flexDirection: 'row', gap: 10 },
-  field: { marginBottom: 16 },
-  label: { fontSize: 13, fontWeight: '600', color: '#334155', marginBottom: 6 },
-  input: {
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    fontSize: 15,
-    color: '#1E3A5F',
-  },
-  inputError: { borderColor: '#EF4444' },
-  fieldError: { color: '#EF4444', fontSize: 12, marginTop: 4 },
-  apiError: { color: '#EF4444', fontSize: 13, textAlign: 'center', marginBottom: 12 },
-  primaryBtn: {
-    backgroundColor: '#1a6eb5',
-    borderRadius: 12,
-    paddingVertical: 15,
+  title: { ...type.display, color: color.ink, marginBottom: space.xxs },
+  subtitle: { ...type.body, color: color.ink2, marginBottom: space.xl },
+  status: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.md },
+  statusText: { ...type.caption, color: color.ink2, marginBottom: space.md },
+  resultRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  pinChip: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: color.primaryTint,
     alignItems: 'center',
-    marginTop: 4,
-    shadowColor: '#1a6eb5',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
+    justifyContent: 'center',
   },
-  btnDisabled: { opacity: 0.7 },
-  primaryBtnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  cancelRow: { alignItems: 'center', marginTop: 16 },
-  cancelText: { fontSize: 14, color: '#64748B', fontWeight: '600' },
+  resultText: { flex: 1, gap: space.xxs },
+  resultTitle: { ...type.h3, color: color.ink },
+  resultSubtitle: { ...type.caption, color: color.ink2 },
+  secondary: { marginTop: space.sm },
 });

@@ -61,9 +61,7 @@ function buildTools(userId: number, conversationId: number, onTicket: (ticketId:
             startDate: trip.startDate.toISOString().slice(0, 10),
             endDate: trip.endDate.toISOString().slice(0, 10),
             travellers: trip.participants.length,
-            destinations: [
-              ...new Set(trip.itineraryItems.map((i) => `${i.destination.city}, ${i.destination.country}`)),
-            ],
+            destinations: trip.destinations.map((d) => `${d.destination.city}, ${d.destination.country}`),
           });
         } catch (error) {
           // Same answer for "missing" and "not yours", so ids cannot be probed.

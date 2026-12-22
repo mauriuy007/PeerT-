@@ -50,16 +50,16 @@ Every top-level bullet names its board ticket verbatim; sub-bullets are the conc
 
 - [~] **Review and polish existing Auth screens (Login/Register)** — _Medium_ — spec written 2026-09-05
   - [x] UX spec appended to the ticket + component sheet in Figma `01 · Design System`
-  - [ ] Re-skin `AuthScreen` / `LoginForm` / `RegisterForm` / `PeerTSplash` to design tokens
-  - [ ] Bump every text size to the ramp (body ≥ 16, caption ≥ 14)
-  - [ ] Move all hard-coded Spanish strings to i18n keys
-  - [ ] Recolour `PilotBadge` + swap the flat splash background for the sunset gradient
+  - [x] Re-skin `AuthScreen` / `LoginForm` / `RegisterForm` / `PeerTSplash` to design tokens
+  - [x] Bump every text size to the ramp (body ≥ 16, caption ≥ 14)
+  - [x] Move all hard-coded Spanish strings to i18n keys
+  - [x] Recolour `PilotBadge` + swap the flat splash background for the sunset gradient (app icon still to regenerate)
   - [ ] Add Apple / Google sign-in buttons (backend `/api/auth/social` + `authApi.socialLogin` already exist; no UI yet)
 - [~] **Design trip creation & itinerary planning screens** — _High_ — spec written 2026-09-05
   - [x] UX spec appended to the ticket + component sheet in Figma
-  - [ ] Re-skin `HomeScreen` / `CreateTripScreen` / `TripDetailScreen` / `AddDestinationScreen` + navigator header to tokens + i18n
+  - [x] Re-skin `HomeScreen` / `CreateTripScreen` / `TripDetailScreen` / `AddDestinationScreen` + navigator header to tokens + i18n
   - [ ] Add **PresenceBar** + a **“Decide together”** entry point on Trip Detail
-  - [ ] Replace the raw `AAAA-MM-DD` text inputs with a real date picker (follow-up ticket acceptable)
+  - [x] Replace the raw `AAAA-MM-DD` text inputs with a real date picker
   - [ ] Design the **Itinerary view** (day-by-day list of `ItineraryItem`s) — not yet designed
 - [~] **Democratic group decision — Voting flow (propose · vote · resolve)** — _High_ — designed 2026-09-05
   - [x] Full spec, 4 screens in Figma, clickable prototype
@@ -106,9 +106,10 @@ Every top-level bullet names its board ticket verbatim; sub-bullets are the conc
 - [ ] **Integrate OpenTripMap for attractions/points of interest** — _Medium_
 - [ ] **Integrate Amadeus flights API** — _Medium_
 - [ ] **Integrate dLocal payments** — _Low_ — blocked on the monetization decision
-- [ ] **Set up CI for backend + mobile (build/test on push)** — _Low_
-  - [ ] Backend: `tsc --noEmit` + tests on push / PR
-  - [ ] Mobile: `tsc --noEmit` + Expo config / prebuild check
+- [~] **Set up CI for backend + mobile (build/test on push)** — _Low_ — workflow committed (`.github/workflows/ci.yml`), runs once pushed
+  - [x] Backend: `tsc --noEmit` on push / PR (no tests exist yet)
+  - [x] Mobile: `tsc --noEmit` + Expo config check
+  - [x] gitleaks secret scan over full history
 
 ---
 
@@ -117,14 +118,20 @@ Every top-level bullet names its board ticket verbatim; sub-bullets are the conc
 Everything below came out of the Warm Horizon design work and the voting spec. It is
 **not** yet on the Kanban board; PM to size and add.
 
-- [ ] **Design tokens module** — `mobile/theme/tokens.ts` from the palette / type / spacing spec; no raw hex anywhere after
-- [ ] **i18n infrastructure** — `react-i18next` + `expo-localization`, `en` + `es` string files, pseudo-locale expansion test
-- [ ] **Lucide icon set** — add `lucide-react-native`; replace text-/emoji-only affordances (`+ Nuevo viaje`, back arrows, …)
-- [ ] **Logo recolour** — `PilotBadge.tsx` + `PeerTSplash.tsx` fills; new splash gradient; regenerate `assets/icon.png` + Android adaptive icons
+- [x] **Design tokens module** — `mobile/theme/tokens.ts` from the palette / type / spacing spec; no raw hex anywhere after
+- [x] **i18n infrastructure** — `react-i18next` + `expo-localization`, `en` + `es` string files, pseudo-locale expansion test
+- [x] **Lucide icon set** — add `lucide-react-native`; replace text-/emoji-only affordances (`+ Nuevo viaje`, back arrows, …)
+- [~] **Logo recolour** — `PilotBadge.tsx` + `PeerTSplash.tsx` fills + splash gradient done; regenerate `assets/icon.png` + Android adaptive icons still open
 - [ ] **Presence component set** — `AvatarStack`, `PresenceBar`, `VoteStatusChip`, `LiveDot`, “You” tag; needs a trip-members + presence data source
 - [ ] **Voting — backend** — `Poll` / `PollOption` / `Vote` / `Veto` models + migration; validators; services + controllers + routes; tally + close / runoff / veto state machine; `GET /api/polls/:id/stream` (SSE)
 - [ ] **Voting — mobile** — Decisions hub · Create decision sheet · Vote screen + realtime · Outcomes + runoff + veto
-- [ ] **Participants & invites** — invite by email / link; **Travellers** screen (role, online status, remove); backend already has `TripParticipant` + `POST /api/trips/:id/participants`
+- [~] **Participants & invites** — In Review (awaiting Mauricio)
+  - [x] Invite by email (Resend; logged when `RESEND_API_KEY` is empty) + in-app pending invites on Home
+  - [x] Trip join code + share sheet + `peert://join/<code>` deep link + "Join with code" screen
+  - [x] **Travellers** screen: role, "You", pending invites, owner removes / member leaves
+  - [ ] Online status (needs the WebSocket layer from the voting step)
+  - [ ] **Email verification** — invites by email are matched to the account email, which isn't verified yet: whoever registers an invited address sees that invite (decision pending with Mauricio)
+  - [ ] Resend: verify a sending domain so invites reach any recipient
 - [ ] **Expenses — mobile UI** — list / add / split / settle-up; backend CRUD exists, no screens
 - [ ] **Itinerary — mobile UI** — day-by-day view + reorder; backend CRUD exists, no screens
 - [ ] **Bookings — mobile UI** — list / add; backend CRUD exists, no screens

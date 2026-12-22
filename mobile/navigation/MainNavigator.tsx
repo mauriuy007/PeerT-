@@ -1,51 +1,60 @@
 import React from 'react';
-import { Alert, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { useTranslation } from 'react-i18next';
+import { Alert, Pressable, StyleSheet, Text } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useTranslation } from 'react-i18next';
+import { CircleHelp, LogOut } from 'lucide-react-native';
 import type { RootStackParamList } from './types';
 import HomeScreen from '../components/trips/HomeScreen';
 import CreateTripScreen from '../components/trips/CreateTripScreen';
 import TripDetailScreen from '../components/trips/TripDetailScreen';
 import AddDestinationScreen from '../components/trips/AddDestinationScreen';
+import TravellersScreen from '../components/trips/TravellersScreen';
+import JoinTripScreen from '../components/trips/JoinTripScreen';
 import RecommendationsScreen from '../components/ai/RecommendationsScreen';
 import SupportScreen from '../components/ai/SupportScreen';
 import { useAuth } from '../context/SessionContext';
+import { color, layout, space, type } from '../theme/tokens';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function LogoutButton() {
+  const { t } = useTranslation();
   const { signOut } = useAuth();
 
   const confirmLogout = () => {
-    Alert.alert('Cerrar sesión', '¿Seguro que quieres salir?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Salir', style: 'destructive', onPress: signOut },
+    Alert.alert(t('auth.logout.confirmTitle'), t('auth.logout.confirmMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('auth.logout.confirm'), style: 'destructive', onPress: signOut },
     ]);
   };
 
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={confirmLogout}
       accessibilityRole="button"
-      accessibilityLabel="Cerrar sesión"
-      hitSlop={12}
+      accessibilityLabel={t('auth.logout.confirmTitle')}
+      hitSlop={space.sm}
+      style={styles.logout}
     >
-      <Text style={styles.logoutText}>Salir</Text>
-    </TouchableOpacity>
+      <LogOut color={color.secondaryButton} size={20} strokeWidth={layout.iconStroke} />
+      <Text style={styles.logoutText}>{t('auth.logout.button')}</Text>
+    </Pressable>
   );
 }
 
 function HelpButton({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   return (
-    <TouchableOpacity
+    <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={t('support.headerTitle')}
-      hitSlop={12}
+      hitSlop={space.sm}
+      style={styles.logout}
     >
+      <CircleHelp color={color.secondaryButton} size={20} strokeWidth={layout.iconStroke} />
       <Text style={styles.logoutText}>{t('support.open')}</Text>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -55,23 +64,32 @@ export default function MainNavigator() {
     <Stack.Navigator
       initialRouteName="Home"
       screenOptions={{
-        headerTintColor: '#1a6eb5',
-        headerTitleStyle: { color: '#1E3A5F' },
+        headerTintColor: color.ink,
+        headerStyle: { backgroundColor: color.surface },
+        headerTitleStyle: { ...type.h3, color: color.ink },
         headerShadowVisible: false,
+        headerBackButtonDisplayMode: 'minimal',
+        contentStyle: { backgroundColor: color.surface },
       }}
     >
       <Stack.Screen
         name="Home"
         component={HomeScreen}
         options={({ navigation }) => ({
-          title: 'PeerT',
+          title: t('home.headerTitle'),
           headerLeft: () => <HelpButton onPress={() => navigation.navigate('Support')} />,
           headerRight: () => <LogoutButton />,
         })}
       />
-      <Stack.Screen name="CreateTrip" component={CreateTripScreen} options={{ title: 'Nuevo viaje' }} />
-      <Stack.Screen name="TripDetail" component={TripDetailScreen} options={{ title: 'Viaje' }} />
-      <Stack.Screen name="AddDestination" component={AddDestinationScreen} options={{ title: 'Agregar destino' }} />
+      <Stack.Screen name="CreateTrip" component={CreateTripScreen} options={{ title: t('createTrip.headerTitle') }} />
+      <Stack.Screen name="TripDetail" component={TripDetailScreen} options={{ title: t('tripDetail.headerTitle') }} />
+      <Stack.Screen
+        name="AddDestination"
+        component={AddDestinationScreen}
+        options={{ title: t('addDestination.headerTitle') }}
+      />
+      <Stack.Screen name="Travellers" component={TravellersScreen} options={{ title: t('travellers.headerTitle') }} />
+      <Stack.Screen name="JoinTrip" component={JoinTripScreen} options={{ title: t('join.headerTitle') }} />
       <Stack.Screen
         name="Recommendations"
         component={RecommendationsScreen}
@@ -83,9 +101,6 @@ export default function MainNavigator() {
 }
 
 const styles = StyleSheet.create({
-  logoutText: {
-    color: '#1a6eb5',
-    fontSize: 16,
-    fontWeight: '600',
-  },
+  logout: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, minHeight: 44 },
+  logoutText: { ...type.bodyStrong, color: color.secondaryButton },
 });

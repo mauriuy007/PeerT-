@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@react-native-community/datetimepicker": "9.1.0",
     "@react-navigation/elements": "^2.9.49",
     "@react-navigation/native": "^7.3.8",
     "@react-navigation/native-stack": "^7.17.10",
@@ -11,6 +12,8 @@
     "expo-secure-store": "~56.0.4",
     "expo-status-bar": "~56.0.4",
     "i18next": "^27.2.16",
+    "intl-pluralrules": "^2.0.1",
+    "lucide-react-native": "^1.94.0",
     "react": "19.2.3",
     "react-hook-form": "^7.80.0",
     "react-i18next": "^18.0.4",

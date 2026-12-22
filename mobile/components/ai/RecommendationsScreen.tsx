@@ -13,7 +13,7 @@ import {
   TRIP_BUDGETS, TRIP_INTERESTS, recommendationsApi,
 } from '../../services/api';
 import { aiErrorMessage } from '../../services/aiErrors';
-import { DestinationLinkError, addDestinationToTrip } from '../../services/tripDestinations';
+import { addDestinationToTrip } from '../../services/tripDestinations';
 import { color, elevation, layout, radius, space, type } from '../../theme/tokens';
 import AiButton from './AiButton';
 import AiConsentGate from './AiConsentGate';
@@ -175,13 +175,11 @@ function RecommendationCard({ item, tripId }: { item: Recommendation; tripId: nu
     setError('');
     try {
       const { city, country, countryCode, latitude, longitude, timezone } = item;
-      await addDestinationToTrip(
-        token, tripId, { city, country, countryCode, latitude, longitude, timezone }, item.reason,
-      );
+      await addDestinationToTrip(token, tripId, { city, country, countryCode, latitude, longitude, timezone });
       setState('added');
     } catch (e: any) {
       setState('idle');
-      setError(e instanceof DestinationLinkError ? t('addDestination.linkError', { message: e.message }) : e.message);
+      setError(e.message ?? t('errors.unknown'));
     }
   };
 

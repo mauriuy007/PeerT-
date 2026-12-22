@@ -33,3 +33,27 @@ export class DestinationNotFoundError extends Error {
     super('Destination not found');
   }
 }
+
+export class TripDestinationNotFoundError extends Error {
+  constructor() {
+    super('Destination is not part of this trip');
+  }
+}
+
+export class InviteNotFoundError extends Error {
+  constructor() {
+    super('Invite not found or expired');
+  }
+}
+
+export class InvalidInviteCodeError extends Error {
+  constructor() {
+    super('Invalid invite code');
+  }
+}
+
+export class ParticipantNotFoundError extends Error {
+  constructor() {
+    super('User is not a participant of this trip');
+  }
+}

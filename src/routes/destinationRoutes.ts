@@ -4,18 +4,19 @@ import {
   validateCreateDestination,
   validateFromPlace,
   validateSearchDestinations,
-  validateUpdateDestination,
 } from '../middlewares/destinationMiddleware';
+import { placesRateLimit } from '../middlewares/placesRateLimit';
 
 const router = Router();
 
-router.get('/search', validateSearchDestinations, destinationController.searchDestinations);
-router.post('/from-place', validateFromPlace, destinationController.getOrCreateFromPlace);
+router.get('/search', placesRateLimit, validateSearchDestinations, destinationController.searchDestinations);
+router.post('/from-place', placesRateLimit, validateFromPlace, destinationController.getOrCreateFromPlace);
 
+// Destinations are shared by every trip, so there is no update or delete: any
+// user could have changed another group's trip. To take one out of a trip, use
+// DELETE /api/trips/:id/destinations/:destinationId.
 router.post('/', validateCreateDestination, destinationController.createDestination);
 router.get('/', destinationController.getAllDestinations);
 router.get('/:id', destinationController.getDestinationById);
-router.put('/:id', validateUpdateDestination, destinationController.updateDestination);
-router.delete('/:id', destinationController.deleteDestination);
 
 export default router;

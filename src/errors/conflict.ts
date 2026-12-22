@@ -9,3 +9,21 @@ export class UserAlreadyInTripError extends Error {
     super('User is already a participant in this trip');
   }
 }
+
+export class DestinationAlreadyInTripError extends Error {
+  constructor() {
+    super('Destination is already part of this trip');
+  }
+}
+
+export class InviteAlreadyPendingError extends Error {
+  constructor() {
+    super('This email already has a pending invite to this trip');
+  }
+}
+
+export class TooManyPendingInvitesError extends Error {
+  constructor() {
+    super('This trip has too many pending invites');
+  }
+}

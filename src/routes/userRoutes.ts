@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import * as userController from '../controllers/userController';
-import { validateCreateUser, validateUpdateUser } from '../middlewares/userMiddleware';
+import { resolveSelf, validateUpdateUser } from '../middlewares/userMiddleware';
 
 const router = Router();
 
-router.post('/', validateCreateUser, userController.createUser);
-router.get('/', userController.getAllUsers);
-router.get('/:id', userController.getUserById);
-router.put('/:id', validateUpdateUser, userController.updateUser);
-router.delete('/:id', userController.deleteUser);
+// Self-service only. Listing users and creating them here were removed: every
+// account's email was readable and any user could edit or delete any other
+// account. Registration goes through POST /api/auth/signup.
+router.get('/:id', resolveSelf, userController.getUserById);
+router.put('/:id', resolveSelf, validateUpdateUser, userController.updateUser);
+router.delete('/:id', resolveSelf, userController.deleteUser);
 
 export default router;

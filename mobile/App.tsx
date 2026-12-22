@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer } from '@react-navigation/native';
+import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Animated, {
   useSharedValue, useAnimatedStyle, withTiming, Easing,
 } from 'react-native-reanimated';
@@ -9,12 +10,18 @@ import PeerTSplash from './components/PeerTSplash';
 import AuthScreen from './components/auth/AuthScreen';
 import MainNavigator from './navigation/MainNavigator';
 import { SessionProvider, useAuth } from './context/SessionContext';
+import type { RootStackParamList } from './navigation/types';
+import { parseJoinLink } from './utils/invites';
+
+const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 export default function App() {
   return (
-    <SessionProvider>
-      <AppShell />
-    </SessionProvider>
+    <SafeAreaProvider>
+      <SessionProvider>
+        <AppShell />
+      </SessionProvider>
+    </SafeAreaProvider>
   );
 }
 
@@ -50,6 +57,34 @@ function AppShell() {
 
   const handleSplashFinish = useCallback(() => setSplashFinished(true), []);
 
+  // peert://join/<code>: captured here rather than via React Navigation's
+  // `linking`, because the navigator only exists once signed in. A link that
+  // opens the app while signed out survives login and is handled afterwards.
+  const [pendingJoinCode, setPendingJoinCode] = useState<string | null>(null);
+  const [navReady, setNavReady] = useState(false);
+
+  useEffect(() => {
+    Linking.getInitialURL().then((url) => {
+      const code = parseJoinLink(url);
+      if (code) setPendingJoinCode(code);
+    }).catch(() => undefined);
+    const sub = Linking.addEventListener('url', ({ url }) => {
+      const code = parseJoinLink(url);
+      if (code) setPendingJoinCode(code);
+    });
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (status !== 'signedIn') setNavReady(false);
+  }, [status]);
+
+  useEffect(() => {
+    if (!pendingJoinCode || !navReady || status !== 'signedIn' || !navigationRef.isReady()) return;
+    navigationRef.navigate('JoinTrip', { code: pendingJoinCode });
+    setPendingJoinCode(null);
+  }, [pendingJoinCode, navReady, status]);
+
   const handleAuthenticated = useCallback(
     (token: string) => signIn(token),
     [signIn],
@@ -67,7 +102,7 @@ function AppShell() {
 
       {ready && status === 'signedIn' && (
         <View style={StyleSheet.absoluteFill}>
-          <NavigationContainer>
+          <NavigationContainer ref={navigationRef} onReady={() => setNavReady(true)}>
             <MainNavigator />
           </NavigationContainer>
         </View>
