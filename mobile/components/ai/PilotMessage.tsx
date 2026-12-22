@@ -15,7 +15,7 @@ type Props = {
 export default function PilotMessage({ text, busy = false }: Props) {
   return (
     <View style={styles.row} accessibilityLiveRegion="polite">
-      <PilotBadge size={AVATAR_SIZE} />
+      <View style={styles.avatar}><PilotBadge size={AVATAR_SIZE} /></View>
       <View style={styles.bubble}>
         {busy && <ActivityIndicator color={color.ink} />}
         <Text style={styles.text}>{text}</Text>
@@ -26,6 +26,8 @@ export default function PilotMessage({ text, busy = false }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: space.xs, marginEnd: space.xl },
+  // On the web an SVG shrinks to make room for a long message; the box doesn't.
+  avatar: { width: AVATAR_SIZE, height: AVATAR_SIZE, flexShrink: 0 },
   bubble: {
     flexShrink: 1,
     flexDirection: 'row',
