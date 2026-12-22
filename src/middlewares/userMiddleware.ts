@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
-import { updateUserSchema } from '../validators/userValidator';
+import { confirmVerificationSchema, sendVerificationSchema, updateUserSchema } from '../validators/userValidator';
 
 
 export function validateUpdateUser(req: Request, res: Response, next: NextFunction) {
@@ -8,6 +8,26 @@ export function validateUpdateUser(req: Request, res: Response, next: NextFuncti
     res.status(400).json({ errors: error.details.map((d) => d.message) });
     return;
   }
+  next();
+}
+
+export function validateSendVerification(req: Request, res: Response, next: NextFunction) {
+  const { error, value } = sendVerificationSchema.validate(req.body ?? {}, { abortEarly: false });
+  if (error) {
+    res.status(400).json({ errors: error.details.map((d) => d.message) });
+    return;
+  }
+  req.body = value;
+  next();
+}
+
+export function validateConfirmVerification(req: Request, res: Response, next: NextFunction) {
+  const { error, value } = confirmVerificationSchema.validate(req.body, { abortEarly: false });
+  if (error) {
+    res.status(400).json({ errors: error.details.map((d) => d.message) });
+    return;
+  }
+  req.body = value;
   next();
 }
 

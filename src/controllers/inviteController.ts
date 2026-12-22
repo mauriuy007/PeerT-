@@ -9,6 +9,7 @@ import {
   TripNotFoundError,
   UserNotFoundError,
 } from '../errors/notFound';
+import { EmailVerificationError } from '../errors/emailVerification';
 import * as inviteService from '../services/inviteService';
 
 const STATUS: [new (...args: any[]) => Error, number][] = [
@@ -29,6 +30,10 @@ function handle(fn: (req: Request, res: Response) => Promise<void>) {
     try {
       await fn(req, res);
     } catch (error) {
+      if (error instanceof EmailVerificationError) {
+        res.status(error.status).json({ error: error.message, code: error.code });
+        return;
+      }
       const match = STATUS.find(([type]) => error instanceof type);
       if (match) {
         res.status(match[1]).json({ error: (error as Error).message });
