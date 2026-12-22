@@ -97,6 +97,27 @@ npm run dev
 
 The API will be available at `http://localhost:3000`.
 
+### 6. Run the app (iOS, Android and web)
+
+One codebase and one design for the three. From `mobile/`, after `npm ci`:
+
+```bash
+npx expo run:ios
+npx expo run:android   # needs JDK 17 and the Android SDK
+npx expo start --web   # http://localhost:8081
+```
+
+Rebuild the native apps whenever native dependencies or `app.json` change (`npx expo prebuild --clean`).
+
+| Variable (`mobile/`) | Description | Default |
+|---|---|---|
+| `EXPO_PUBLIC_API_URL` | API address | Local backend |
+| `EXPO_PUBLIC_WEB_URL` | Public web address, used in invite links | _(empty)_ |
+
+`EXPO_PUBLIC_*` values are baked into the bundle, so never put secrets there. Use `npx expo export --clear` after changing them.
+
+**Web session:** browsers send `X-PeerT-Client: web` and get an httpOnly cookie instead of a token; the native apps keep using `Bearer`. Serve the web app and the API from the same site (`app.x.com` + `api.x.com`), over HTTPS in production.
+
 ---
 
 ## 🔑 Environment Variables
@@ -111,6 +132,7 @@ The API will be available at `http://localhost:3000`.
 | `PLACES_MOCK` | `true` serves an offline city list instead of Google Places (dev/demo) | `false` |
 | `RESEND_API_KEY` | Resend API key for invite emails; empty logs emails instead of sending | _(empty)_ |
 | `EMAIL_FROM` | Sender for invite emails (domain must be verified in Resend) | `PeerT <onboarding@resend.dev>` |
+| `WEB_ORIGINS` | Comma-separated web app origins allowed to call the API with the session cookie | `http://localhost:8081` |
 | `ANTHROPIC_API_KEY` | Claude API key for the pilot and support agent, backend-only | _(empty until provisioned)_ |
 | `AI_ENABLED` | `false` turns every AI endpoint off (503) | `true` |
 | `APPLE_CLIENT_IDS` | Comma-separated Apple bundle/Services IDs accepted as token audience; empty disables Apple sign-in | `com.example.peert` |
@@ -127,6 +149,7 @@ All endpoints except `/api/auth/*` require a `Bearer` token in the `Authorizatio
 |---|---|---|---|
 | `POST` | `/api/auth/signup` | Register a new user | No |
 | `POST` | `/api/auth/login` | Login and get token | No |
+| `POST` | `/api/auth/logout` | Clear the web session cookie | No |
 
 ### Users
 | Method | Endpoint | Description |
