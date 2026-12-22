@@ -108,6 +108,8 @@ The API will be available at `http://localhost:3000`.
 | `JWT_SECRET` | Secret used to sign JWT tokens | `change_this_in_production` |
 | `JWT_EXPIRES_IN` | Token expiration time | `7d` |
 | `GOOGLE_PLACES_API_KEY` | Google Places API (New) + Time Zone API key, backend-only | _(empty until provisioned)_ |
+| `APPLE_CLIENT_IDS` | Comma-separated Apple bundle/Services IDs accepted as token audience; empty disables Apple sign-in | `com.example.peert` |
+| `GOOGLE_CLIENT_IDS` | Comma-separated Google OAuth client IDs accepted as token audience; empty disables Google sign-in | `123-abc.apps.googleusercontent.com` |
 
 ---
 

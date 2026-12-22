@@ -33,12 +33,12 @@ export async function login(req: Request, res: Response) {
 
 export async function socialLogin(req: Request, res: Response) {
   try {
-    const { provider, idToken, email, name, lastName } = req.body;
-    if (!provider || !idToken) {
+    const { provider, idToken, name, lastName } = req.body;
+    if ((provider !== 'apple' && provider !== 'google') || typeof idToken !== 'string' || !idToken) {
       res.status(400).json({ error: 'provider e idToken son requeridos' });
       return;
     }
-    const result = await socialAuthService.socialLogin(provider, idToken, { email, name, lastName });
+    const result = await socialAuthService.socialLogin(provider, idToken, { name, lastName });
     res.json(result);
   } catch (error: any) {
     res.status(401).json({ error: error.message ?? 'Autenticación fallida' });
