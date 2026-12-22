@@ -100,6 +100,7 @@ const es: TranslationShape = {
     emptySubtitle: 'Agrega el primer destino de este viaje',
     addedBy: 'Propuesto por {{name}}',
     addedByYou: 'Propuesto por ti',
+    addedByFormer: 'Propuesto por alguien que ya no está',
     remove: 'Quitar',
     removeTitle: 'Quitar destino',
     removeMessage: '¿Quitar {{city}} de este viaje?',

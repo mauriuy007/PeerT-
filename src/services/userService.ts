@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import prisma from '../data/prismaClient';
 import { EmailAlreadyInUseError } from '../errors/conflict';
 import { UserNotFoundError } from '../errors/notFound';
+import { deleteTripRows } from './tripService';
 
 const userSelect = {
   id: true,
@@ -30,9 +31,43 @@ export async function updateUser(id: number, data: Prisma.UserUpdateInput) {
   }
 }
 
+/**
+ * Deletes an account without breaking the trips it shared:
+ * - trips with other travellers stay; if the owner leaves, the member who joined
+ *   first becomes the owner
+ * - trips left with nobody are deleted
+ * - destinations the user proposed stay, without an author (ON DELETE SET NULL)
+ * - invites the user sent are withdrawn
+ */
 export async function deleteUser(id: number) {
   try {
-    await prisma.user.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      // Lock the trips, always in the same order, so two travellers deleting
+      // their accounts (or someone joining) at the same moment can't leave a
+      // trip without an owner.
+      const trips = await tx.$queryRaw<{ id: number }[]>`
+        SELECT "id" FROM "Trip"
+        WHERE "id" IN (SELECT "tripId" FROM "TripParticipant" WHERE "userId" = ${id})
+        ORDER BY "id"
+        FOR UPDATE`;
+
+      await tx.tripParticipant.deleteMany({ where: { userId: id } });
+      await tx.tripInvite.deleteMany({ where: { invitedById: id } });
+
+      for (const trip of trips) {
+        const remaining = await tx.tripParticipant.findMany({
+          where: { tripId: trip.id },
+          orderBy: [{ joinedAt: 'asc' }, { id: 'asc' }],
+        });
+        if (remaining.length === 0) {
+          await deleteTripRows(tx, trip.id);
+        } else if (!remaining.some((p) => p.role === 'OWNER')) {
+          await tx.tripParticipant.update({ where: { id: remaining[0].id }, data: { role: 'OWNER' } });
+        }
+      }
+
+      await tx.user.delete({ where: { id } });
+    });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
       throw new UserNotFoundError();

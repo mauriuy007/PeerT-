@@ -65,11 +65,12 @@ model TripDestination {
   id            Int         @id @default(autoincrement())
   tripId        Int
   destinationId Int
-  addedById     Int
+  /// Null once whoever proposed it deleted their account.
+  addedById     Int?
   addedAt       DateTime    @default(now())
   trip          Trip        @relation(fields: [tripId], references: [id], onDelete: Cascade)
   destination   Destination @relation(fields: [destinationId], references: [id])
-  addedBy       User        @relation(fields: [addedById], references: [id])
+  addedBy       User?       @relation(fields: [addedById], references: [id], onDelete: SetNull)
 
   @@unique([tripId, destinationId])
   @@index([tripId])

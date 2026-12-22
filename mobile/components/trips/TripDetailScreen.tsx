@@ -131,7 +131,9 @@ export default function TripDetailScreen({ route, navigation }: Props) {
             const { city, country } = item.destination;
             const addedBy = item.addedById === userId
               ? t('tripDetail.addedByYou')
-              : t('tripDetail.addedBy', { name: item.addedBy.name });
+              : item.addedBy
+                ? t('tripDetail.addedBy', { name: item.addedBy.name })
+                : t('tripDetail.addedByFormer');
             return (
               <Card accessibilityLabel={`${city}, ${country}. ${addedBy}`} style={styles.card}>
                 <View style={styles.destRow}>

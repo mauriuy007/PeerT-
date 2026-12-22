@@ -131,7 +131,7 @@ All endpoints except `/api/auth/*` require a `Bearer` token in the `Authorizatio
 |---|---|---|
 | `GET` | `/api/users/me` | Get your own account (`:id` must be your own id) |
 | `PUT` | `/api/users/me` | Update your own name / last name / email |
-| `DELETE` | `/api/users/me` | Delete your own account |
+| `DELETE` | `/api/users/me` | Delete your own account. Shared trips pass to the longest-standing member; trips left empty are deleted |
 
 ### Trips
 | Method | Endpoint | Description |
@@ -194,8 +194,6 @@ All endpoints except `/api/auth/*` require a `Bearer` token in the `Authorizatio
 | `GET` | `/api/destinations` | List all destinations |
 | `GET` | `/api/destinations/:id` | Get destination by ID |
 | `POST` | `/api/destinations` | Create a destination |
-| `PUT` | `/api/destinations/:id` | Update a destination |
-| `DELETE` | `/api/destinations/:id` | Delete a destination |
 
 ---
 

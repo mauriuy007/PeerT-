@@ -101,6 +101,7 @@ const en = {
     emptySubtitle: 'Add the first destination for this trip',
     addedBy: 'Added by {{name}}',
     addedByYou: 'Added by you',
+    addedByFormer: 'Added by a former member',
     remove: 'Remove',
     removeTitle: 'Remove destination',
     removeMessage: 'Remove {{city}} from this trip?',

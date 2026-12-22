@@ -152,10 +152,11 @@ export interface TripDestination {
   id: number;
   tripId: number;
   destinationId: number;
-  addedById: number;
+  /** Null once whoever proposed it deleted their account. */
+  addedById: number | null;
   addedAt: string;
   destination: Destination;
-  addedBy: TripMember;
+  addedBy: TripMember | null;
 }
 
 export interface TripDetail extends Trip {
