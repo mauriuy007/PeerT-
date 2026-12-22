@@ -26,6 +26,7 @@
       "expo-secure-store",
       "expo-localization",
       "@react-native-community/datetimepicker"
-    ]
+    ],
+    "scheme": "peert"
   }
 }
