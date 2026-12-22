@@ -1,10 +1,17 @@
 import { Platform } from 'react-native';
 import i18n from '../i18n';
 
-const BASE_URL =
-  Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
+/** EXPO_PUBLIC_API_URL points a build elsewhere; the default is the local backend. */
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL
+  ?? (Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000');
+
+// Browsers carry the session in an httpOnly cookie, which the backend only
+// accepts together with this header (see src/middlewares/webClient.ts).
+const isWeb = Platform.OS === 'web';
+const clientHeaders: Record<string, string> = isWeb ? { 'X-PeerT-Client': 'web' } : {};
 
 export interface AuthResponse {
+  /** Left out for web clients: see services/sessionStorage.web.ts. */
   token: string;
   user: { id: number; email: string; name: string; lastName: string };
 }
@@ -32,7 +39,8 @@ async function request<T>(path: string, options: RequestInit, authed = false): P
   try {
     res = await fetch(`${BASE_URL}${path}`, {
       ...options,
-      headers: { 'Content-Type': 'application/json', ...options.headers },
+      ...(isWeb ? { credentials: 'include' as const } : {}),
+      headers: { 'Content-Type': 'application/json', ...clientHeaders, ...options.headers },
     });
   } catch (e: any) {
     // A superseded search is cancelled on purpose: let callers recognise it.
@@ -55,7 +63,7 @@ async function request<T>(path: string, options: RequestInit, authed = false): P
 function authedRequest<T>(path: string, token: string, options: RequestInit = {}): Promise<T> {
   return request<T>(
     path,
-    { ...options, headers: { Authorization: `Bearer ${token}`, ...options.headers } },
+    { ...options, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers } },
     true,
   );
 }
@@ -83,6 +91,14 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify({ provider, ...payload }),
     }),
+
+  /** Web only: drops the session cookie. */
+  logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
+};
+
+export const usersApi = {
+  /** Web only: whose session the cookie holds. A 401 here just means "nobody's". */
+  me: () => request<{ id: number }>('/api/users/me', {}),
 };
 
 // ---------------------------------------------------------------------------

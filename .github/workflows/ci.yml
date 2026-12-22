@@ -29,7 +29,7 @@ jobs:
       - run: npm run typecheck
 
   mobile:
-    name: Mobile (tsc + Expo config)
+    name: Mobile (tsc + iOS, Android and web bundles)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -45,6 +45,9 @@ jobs:
       - run: npm run typecheck
       - name: Expo config resolves
         run: npx expo config --type public > /dev/null
+      # iOS, Android and web ship together: a change that breaks one fails here.
+      - name: All platforms bundle
+        run: npx expo export --platform all --output-dir dist
 
   secrets:
     name: Secret scan (gitleaks)

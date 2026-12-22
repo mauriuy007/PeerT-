@@ -1,18 +1,39 @@
 import * as SecureStore from 'expo-secure-store';
+import type { AuthResponse } from './api';
 
 // Allowed key characters per SecureStore docs: alphanumerics, `.`, `-`, `_`.
 const TOKEN_KEY = 'peert.jwt';
 
 export type Session = {
+  /** Empty on web, where an httpOnly cookie carries it. */
   token: string;
   userId: number;
 };
 
-export function saveToken(token: string): Promise<void> {
-  return SecureStore.setItemAsync(TOKEN_KEY, token);
+// iOS and Android. The browser has its own version: sessionStorage.web.ts.
+
+/** Turns a sign-in response into a stored session; null if the token is unusable. */
+export async function startSession({ token }: AuthResponse): Promise<Session | null> {
+  const session = decodeSession(token);
+  if (!session) return null;
+  try {
+    await SecureStore.setItemAsync(TOKEN_KEY, token);
+  } catch {
+    // Keychain write failed: keep the user signed in for this run; they will
+    // just need to log in again after a restart.
+  }
+  return session;
 }
 
-export async function loadToken(): Promise<string | null> {
+/** The stored, unexpired session from a previous launch, if any. */
+export async function restoreSession(): Promise<Session | null> {
+  const token = await loadToken();
+  const session = token ? decodeSession(token) : null;
+  if (token && !session) await endSession();
+  return session;
+}
+
+async function loadToken(): Promise<string | null> {
   try {
     return await SecureStore.getItemAsync(TOKEN_KEY);
   } catch {
@@ -20,7 +41,7 @@ export async function loadToken(): Promise<string | null> {
   }
 }
 
-export async function clearToken(): Promise<void> {
+export async function endSession(): Promise<void> {
   try {
     await SecureStore.deleteItemAsync(TOKEN_KEY);
   } catch {
@@ -40,7 +61,7 @@ function decodeBase64Url(segment: string): string {
  * signature is verified by the server, and a 401 from any authed call signs out.
  * Returns null for a malformed or expired token.
  */
-export function decodeSession(token: string): Session | null {
+function decodeSession(token: string): Session | null {
   const parts = token.split('.');
   if (parts.length !== 3) return null;
   try {

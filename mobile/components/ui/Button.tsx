@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { color, focusRing, layout, radius, space, type } from '../../theme/tokens';
+import { useFocusRing } from './useFocusRing';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'text';
 
@@ -31,7 +32,7 @@ export default function Button({
   label, onPress, variant = 'primary', icon: Icon, loading = false, disabled = false,
   fullWidth = true, accessibilityHint, style,
 }: Props) {
-  const [focused, setFocused] = useState(false);
+  const { focused, focusProps } = useFocusRing();
   const [hovered, setHovered] = useState(false);
   const v = VARIANTS[variant];
   const inactive = disabled || loading;
@@ -43,14 +44,14 @@ export default function Button({
     <Pressable
       onPress={onPress}
       disabled={inactive}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      {...focusProps}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: inactive, busy: loading }}
+      aria-disabled={inactive}
+      aria-busy={loading}
       style={({ pressed }) => [
         styles.base,
         variant === 'text' && styles.textVariant,

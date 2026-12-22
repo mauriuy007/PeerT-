@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +10,8 @@ import { tripsApi, TripDetail, TripDestination } from '../../services/api';
 import Screen from '../ui/Screen';
 import Button from '../ui/Button';
 import BoardRow from '../ui/BoardRow';
+import { confirm, notify } from '../ui/Dialog';
+import { useGutter } from '../ui/useGutter';
 import TripBoard from './TripBoard';
 import { EmptyState, ErrorState, LoadingState } from '../ui/States';
 import { color, layout, radius, space, type } from '../../theme/tokens';
@@ -20,6 +22,7 @@ export default function TripDetailScreen({ route, navigation }: Props) {
   const { t } = useTranslation();
   const { tripId } = route.params;
   const { token, userId } = useSession();
+  const gutter = useGutter();
   const [trip, setTrip] = useState<TripDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -48,26 +51,18 @@ export default function TripDetailScreen({ route, navigation }: Props) {
   // Mirrors the backend rule: whoever proposed it, or the trip owner.
   const canRemove = (item: TripDestination) => item.addedById === userId || isOwner;
 
-  const confirmRemove = (item: TripDestination) => {
+  const confirmRemove = async (item: TripDestination) => {
     const city = item.destination.city;
-    Alert.alert(t('tripDetail.removeTitle'), t('tripDetail.removeMessage', { city }), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('tripDetail.remove'),
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await tripsApi.removeDestination(token, tripId, item.destinationId);
-            setTrip((prev) => prev && {
-              ...prev,
-              destinations: prev.destinations.filter((d) => d.id !== item.id),
-            });
-          } catch (e: any) {
-            Alert.alert(t('tripDetail.removeError'), e.message ?? t('errors.unknown'));
-          }
-        },
-      },
-    ]);
+    if (!await confirm(t('tripDetail.removeTitle'), t('tripDetail.removeMessage', { city }), t('tripDetail.remove'))) return;
+    try {
+      await tripsApi.removeDestination(token, tripId, item.destinationId);
+      setTrip((prev) => prev && {
+        ...prev,
+        destinations: prev.destinations.filter((d) => d.id !== item.id),
+      });
+    } catch (e: any) {
+      notify(t('tripDetail.removeError'), e.message ?? t('errors.unknown'));
+    }
   };
 
   if (loading) return <Screen><LoadingState /></Screen>;
@@ -81,7 +76,7 @@ export default function TripDetailScreen({ route, navigation }: Props) {
     <View>
       <TripBoard trip={trip} onPressTravellers={() => navigation.navigate('Travellers', { tripId })} />
 
-      <View style={styles.sectionHeader}>
+      <View style={[styles.sectionHeader, gutter]}>
         <Text style={styles.sectionTitle} accessibilityRole="header">{t('tripDetail.destinations')}</Text>
         {destinations.length > 0 ? (
           <Text style={styles.sectionCount}>
@@ -122,7 +117,7 @@ export default function TripDetailScreen({ route, navigation }: Props) {
             return (
               <BoardRow
                 lead={(
-                  <View style={styles.code} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <View style={styles.code} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                     <Text style={styles.codeText} allowFontScaling={false}>{countryCode.toUpperCase()}</Text>
                   </View>
                 )}
@@ -159,7 +154,6 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'space-between',
     gap: space.xs,
-    paddingHorizontal: layout.screenPaddingH,
     paddingTop: space.xl,
     paddingBottom: space.sm,
   },

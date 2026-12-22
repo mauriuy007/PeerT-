@@ -1,6 +1,7 @@
 import { registerRootComponent } from 'expo';
 
 import './i18n'; // initialise translations before the first render
+import './platform/setup';
 
 import App from './App';
 

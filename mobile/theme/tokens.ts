@@ -11,7 +11,7 @@
  * Contrast: text pairs are ≥ 4.5:1, control borders and focus ≥ 3:1. Signal
  * yellow is a ground, never a text, icon or border colour on a light surface.
  */
-import type { TextStyle, ViewStyle } from 'react-native';
+import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
 const light = {
   // Signal: the next trip, highlights. Always carries `ink` on top.
@@ -69,6 +69,7 @@ const light = {
   closedTint: '#E6E6E1',
 
   shadow: '#17181A',
+  scrim: 'rgba(23, 24, 26, 0.6)', // behind dialogs
 };
 
 export type Palette = typeof light;
@@ -122,6 +123,7 @@ const dark: Palette = {
   closedTint: '#2A2D31',
 
   shadow: '#000000',
+  scrim: 'rgba(0, 0, 0, 0.7)',
 };
 
 export const palettes = { light, dark } as const;
@@ -167,8 +169,11 @@ export function voteBarColor(index: number): string {
   return voteBarColors[index % voteBarColors.length];
 }
 
-/** Embedded at build time by the expo-font plugin (app.json). Ships 400 and 700 only. */
-const fontFamily = 'B612';
+/**
+ * Ships 400 and 700 only. Native: embedded by the expo-font plugin (app.json).
+ * Web: declared in platform/setup.web.ts, with a fallback while it downloads.
+ */
+const fontFamily = Platform.OS === 'web' ? 'B612, Verdana, sans-serif' : 'B612';
 
 function textStyle(fontSize: number, fontWeight: '400' | '700', lineHeight: number): TextStyle {
   return { fontFamily, fontSize, fontWeight, lineHeight: Math.round(fontSize * lineHeight) };
@@ -221,6 +226,7 @@ export const layout = {
   leadWidth: 60,
   /** Keeps rows and forms readable on tablets. */
   maxContentWidth: 640,
+  dialogWidth: 400,
 } as const;
 
 /** Nothing at rest casts a shadow; `raised` is for what floats (menus, sheets). */

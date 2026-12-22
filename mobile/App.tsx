@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -11,6 +11,9 @@ import AuthScreen from './components/auth/AuthScreen';
 import MainNavigator from './navigation/MainNavigator';
 import { SessionProvider, useAuth } from './context/SessionContext';
 import type { RootStackParamList } from './navigation/types';
+import { linking } from './navigation/linking';
+import type { AuthResponse } from './services/api';
+import DialogHost from './components/ui/Dialog';
 import { parseJoinLink } from './utils/invites';
 
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
@@ -60,10 +63,12 @@ function AppShell() {
   // peert://join/<code>: captured here rather than via React Navigation's
   // `linking`, because the navigator only exists once signed in. A link that
   // opens the app while signed out survives login and is handled afterwards.
+  // On the web the address bar does this job (navigation/linking.ts).
   const [pendingJoinCode, setPendingJoinCode] = useState<string | null>(null);
   const [navReady, setNavReady] = useState(false);
 
   useEffect(() => {
+    if (Platform.OS === 'web') return;
     Linking.getInitialURL().then((url) => {
       const code = parseJoinLink(url);
       if (code) setPendingJoinCode(code);
@@ -86,7 +91,7 @@ function AppShell() {
   }, [pendingJoinCode, navReady, status]);
 
   const handleAuthenticated = useCallback(
-    (token: string) => signIn(token),
+    (token: string, user: AuthResponse['user']) => signIn({ token, user }),
     [signIn],
   );
 
@@ -102,7 +107,12 @@ function AppShell() {
 
       {ready && status === 'signedIn' && (
         <View style={StyleSheet.absoluteFill}>
-          <NavigationContainer ref={navigationRef} onReady={() => setNavReady(true)}>
+          <NavigationContainer
+            ref={navigationRef}
+            onReady={() => setNavReady(true)}
+            linking={linking}
+            documentTitle={{ formatter: (options) => (options?.title && options.title !== 'PeerT' ? `${options.title} · PeerT` : 'PeerT') }}
+          >
             <MainNavigator />
           </NavigationContainer>
         </View>
@@ -116,6 +126,8 @@ function AppShell() {
           <PeerTSplash onFinish={handleSplashFinish} />
         </Animated.View>
       )}
+
+      <DialogHost />
     </View>
   );
 }

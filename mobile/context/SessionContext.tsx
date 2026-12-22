@@ -2,10 +2,8 @@ import React, {
   createContext, useCallback, useContext, useEffect, useMemo, useState,
 } from 'react';
 import i18n from '../i18n';
-import { setUnauthorizedHandler } from '../services/api';
-import {
-  Session, clearToken, decodeSession, loadToken, saveToken,
-} from '../services/sessionStorage';
+import { AuthResponse, setUnauthorizedHandler } from '../services/api';
+import { Session, endSession, restoreSession, startSession } from '../services/sessionStorage';
 
 export type { Session } from '../services/sessionStorage';
 
@@ -14,15 +12,15 @@ export type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
 type AuthContextValue = {
   status: AuthStatus;
   session: Session | null;
-  signIn: (token: string) => Promise<void>;
+  signIn: (auth: AuthResponse) => Promise<void>;
   signOut: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /**
- * Owns the auth session for the whole app: restores the JWT from SecureStore on
- * launch, persists it on sign-in, clears it on sign-out, and signs out whenever
+ * Owns the auth session for the whole app: restores the stored session
+ * on launch, persists it on sign-in, clears it on sign-out, and signs out whenever
  * an authenticated API call comes back 401.
  */
 export function SessionProvider({ children }: { children: React.ReactNode }) {
@@ -32,18 +30,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(() => {
     setSession(null);
     setStatus('signedOut');
-    clearToken();
+    endSession();
   }, []);
 
-  const signIn = useCallback(async (token: string) => {
-    const next = decodeSession(token);
+  const signIn = useCallback(async (auth: AuthResponse) => {
+    const next = await startSession(auth);
     if (!next) throw new Error(i18n.t('errors.invalidSession'));
-    try {
-      await saveToken(token);
-    } catch {
-      // Keychain write failed: keep the user signed in for this run; they will
-      // just need to log in again after a restart.
-    }
     setSession(next);
     setStatus('signedIn');
   }, []);
@@ -52,9 +44,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const token = await loadToken();
-      const restored = token ? decodeSession(token) : null;
-      if (token && !restored) await clearToken();
+      const restored = await restoreSession();
       if (cancelled) return;
       setSession(restored);
       setStatus(restored ? 'signedIn' : 'signedOut');

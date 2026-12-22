@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
@@ -7,10 +7,12 @@ import { Mail, RotateCw, Send, Share2, X } from 'lucide-react-native';
 import type { RootStackParamList } from '../../navigation/types';
 import { useSession } from '../../context/SessionContext';
 import { ApiError, invitesApi, tripsApi, TripDetail, TripInvite } from '../../services/api';
+import { shareText } from '../../utils/share';
 import { formatInviteCode, initials, joinLink } from '../../utils/invites';
 import { EMAIL_RE } from '../auth/LoginForm';
 import Screen from '../ui/Screen';
 import Button from '../ui/Button';
+import { confirm, notify } from '../ui/Dialog';
 import TextField from '../ui/TextField';
 import { ErrorState, LoadingState } from '../ui/States';
 import { color, layout, radius, space, type } from '../../theme/tokens';
@@ -36,6 +38,7 @@ export default function TravellersScreen({ route, navigation }: Props) {
   const [emailError, setEmailError] = useState('');
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState('');
+  const [codeNotice, setCodeNotice] = useState('');
 
   const load = useCallback(async () => {
     setError('');
@@ -68,27 +71,21 @@ export default function TravellersScreen({ route, navigation }: Props) {
   const isOwner = trip.participants.some((p) => p.userId === userId && p.role === 'OWNER');
   const code = formatInviteCode(inviteCode);
 
-  const shareCode = () => {
-    Share.share({
-      message: t('travellers.shareMessage', { trip: trip.name, code, link: joinLink(inviteCode) }),
-    }).catch(() => undefined);
+  const shareCode = async () => {
+    setCodeNotice('');
+    const result = await shareText(t('travellers.shareMessage', { trip: trip.name, code, link: joinLink(inviteCode) }));
+    if (result === 'copied') setCodeNotice(t('travellers.copied'));
+    if (result === 'failed') notify(t('travellers.shareError'), t('travellers.shareErrorHint'));
   };
 
-  const resetCode = () => {
-    Alert.alert(t('travellers.resetTitle'), t('travellers.resetMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('travellers.resetConfirm'),
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            setInviteCode((await invitesApi.resetCode(token, tripId)).inviteCode);
-          } catch (e: any) {
-            Alert.alert(t('travellers.resetError'), e.message ?? t('errors.unknown'));
-          }
-        },
-      },
-    ]);
+  const resetCode = async () => {
+    if (!await confirm(t('travellers.resetTitle'), t('travellers.resetMessage'), t('travellers.resetConfirm'))) return;
+    try {
+      setInviteCode((await invitesApi.resetCode(token, tripId)).inviteCode);
+      setCodeNotice('');
+    } catch (e: any) {
+      notify(t('travellers.resetError'), e.message ?? t('errors.unknown'));
+    }
   };
 
   const sendInvite = async () => {
@@ -125,47 +122,31 @@ export default function TravellersScreen({ route, navigation }: Props) {
       await invitesApi.revoke(token, tripId, invite.id);
       setInvites((prev) => prev.filter((i) => i.id !== invite.id));
     } catch (e: any) {
-      Alert.alert(t('travellers.revokeError'), e.message ?? t('errors.unknown'));
+      notify(t('travellers.revokeError'), e.message ?? t('errors.unknown'));
     }
   };
 
-  const remove = (participantUserId: number, name: string) => {
-    Alert.alert(t('travellers.removeTitle'), t('travellers.removeMessage', { name }), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('travellers.remove'),
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await tripsApi.removeParticipant(token, tripId, participantUserId);
-            setTrip((prev) => prev && {
-              ...prev,
-              participants: prev.participants.filter((p) => p.userId !== participantUserId),
-            });
-          } catch (e: any) {
-            Alert.alert(t('travellers.removeError'), e.message ?? t('errors.unknown'));
-          }
-        },
-      },
-    ]);
+  const remove = async (participantUserId: number, name: string) => {
+    if (!await confirm(t('travellers.removeTitle'), t('travellers.removeMessage', { name }), t('travellers.remove'))) return;
+    try {
+      await tripsApi.removeParticipant(token, tripId, participantUserId);
+      setTrip((prev) => prev && {
+        ...prev,
+        participants: prev.participants.filter((p) => p.userId !== participantUserId),
+      });
+    } catch (e: any) {
+      notify(t('travellers.removeError'), e.message ?? t('errors.unknown'));
+    }
   };
 
-  const leave = () => {
-    Alert.alert(t('travellers.leaveTitle'), t('travellers.leaveMessage', { trip: trip.name }), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('travellers.leaveConfirm'),
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await tripsApi.removeParticipant(token, tripId, userId);
-            navigation.popToTop();
-          } catch (e: any) {
-            Alert.alert(t('travellers.leaveError'), e.message ?? t('errors.unknown'));
-          }
-        },
-      },
-    ]);
+  const leave = async () => {
+    if (!await confirm(t('travellers.leaveTitle'), t('travellers.leaveMessage', { trip: trip.name }), t('travellers.leaveConfirm'))) return;
+    try {
+      await tripsApi.removeParticipant(token, tripId, userId);
+      navigation.popToTop();
+    } catch (e: any) {
+      notify(t('travellers.leaveError'), e.message ?? t('errors.unknown'));
+    }
   };
 
   // Owner first, then by join order.
@@ -241,6 +222,7 @@ export default function TravellersScreen({ route, navigation }: Props) {
         <Text style={styles.code} selectable accessibilityLabel={code.split('').join(' ')}>{code}</Text>
         <Text style={styles.meta}>{t('travellers.codeHint')}</Text>
         <Button label={t('travellers.shareCode')} onPress={shareCode} icon={Share2} style={styles.cardButton} />
+        {codeNotice ? <Text style={styles.notice} accessibilityLiveRegion="polite">{codeNotice}</Text> : null}
         {isOwner ? (
           <Button label={t('travellers.resetCode')} onPress={resetCode} icon={RotateCw} variant="text" />
         ) : null}

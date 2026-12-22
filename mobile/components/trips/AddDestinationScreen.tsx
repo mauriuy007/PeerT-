@@ -168,6 +168,7 @@ export default function AddDestinationScreen({ route, navigation }: Props) {
           {results.map((place) => (
             <BoardRow
               key={place.placeId}
+              inset
               onPress={() => pick(place)}
               accessibilityLabel={t('addDestination.pickA11y', { place: place.formattedAddress })}
               style={styles.result}

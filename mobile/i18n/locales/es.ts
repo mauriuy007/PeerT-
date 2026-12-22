@@ -13,6 +13,10 @@ const es: TranslationShape = {
     loading: 'Cargando…',
     dateRange: '{{start}} – {{end}}',
   },
+  calendar: {
+    previousMonth: 'Mes anterior',
+    nextMonth: 'Mes siguiente',
+  },
   errors: {
     network: 'No se pudo conectar con el servidor. Verifica tu conexión.',
     unknown: 'Algo salió mal',
@@ -161,6 +165,9 @@ const es: TranslationShape = {
     codeLabel: 'Código del viaje',
     codeHint: 'Compártelo por WhatsApp o donde quieras. Quien lo tenga puede unirse.',
     shareCode: 'Compartir código',
+    copied: 'Mensaje copiado. Pégalo donde quieras.',
+    shareError: 'No se pudo compartir',
+    shareErrorHint: 'Copia el código que ves en pantalla.',
     shareMessage: '¡Súmate a "{{trip}}" en PeerT! Abre la app, toca "Unirme con código" e ingresa {{code}}. O abre {{link}}',
     resetCode: 'Generar código nuevo',
     resetTitle: '¿Generar un código nuevo?',

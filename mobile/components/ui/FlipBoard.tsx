@@ -29,7 +29,7 @@ function reel(target: string): string[] {
  */
 export default function FlipBoard({ value, size = 'lg' }: Props) {
   return (
-    <View style={styles.board} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={styles.board} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {Array.from(value).map((char, i) => <Flap key={i} char={char} index={i} size={size} />)}
     </View>
   );

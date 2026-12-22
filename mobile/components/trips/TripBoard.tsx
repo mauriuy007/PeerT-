@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, Users } from 'lucide-react-native';
 import type { Trip } from '../../services/api';
 import { formatDateRange } from '../../i18n/format';
 import FlipBoard from '../ui/FlipBoard';
+import { useFocusRing } from '../ui/useFocusRing';
+import { useGutter } from '../ui/useGutter';
 import PilotBadge from '../PilotBadge';
 import { tripPhase } from './board';
 import { color, focusRing, layout, radius, space, type } from '../../theme/tokens';
@@ -20,8 +22,9 @@ type Props = {
 /** Yellow band that announces one trip: how long until it leaves, what and when. */
 export default function TripBoard({ trip, onPress, onPressTravellers }: Props) {
   const { t } = useTranslation();
-  const [focused, setFocused] = useState(false);
-  const [linkFocused, setLinkFocused] = useState(false);
+  const gutter = useGutter();
+  const band = useFocusRing();
+  const link = useFocusRing();
   const phase = tripPhase(trip);
   const dates = formatDateRange(trip.startDate, trip.endDate);
   const people = t('home.participantCount', { count: trip.participants.length });
@@ -58,12 +61,11 @@ export default function TripBoard({ trip, onPress, onPressTravellers }: Props) {
       {onPressTravellers ? (
         <Pressable
           onPress={onPressTravellers}
-          onFocus={() => setLinkFocused(true)}
-          onBlur={() => setLinkFocused(false)}
+          {...link.focusProps}
           accessibilityRole="button"
           accessibilityLabel={people}
           accessibilityHint={t('travellers.headerTitle')}
-          style={({ pressed }) => [styles.link, pressed && styles.pressed, linkFocused && focusRing]}
+          style={({ pressed }) => [styles.link, pressed && styles.pressed, link.focused && focusRing]}
         >
           <Users color={color.onSignal} size={20} strokeWidth={layout.iconStroke} />
           <Text style={styles.linkText}>{people}</Text>
@@ -73,15 +75,14 @@ export default function TripBoard({ trip, onPress, onPressTravellers }: Props) {
     </>
   );
 
-  if (!onPress) return <View style={styles.band}>{content}</View>;
+  if (!onPress) return <View style={[styles.band, gutter]}>{content}</View>;
   return (
     <Pressable
       onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      {...band.focusProps}
       accessibilityRole="button"
       accessibilityLabel={`${trip.name}, ${status}, ${dates}, ${people}`}
-      style={({ pressed }) => [styles.band, pressed && styles.pressed, focused && styles.focused]}
+      style={({ pressed }) => [styles.band, gutter, pressed && styles.pressed, band.focused && styles.focused]}
     >
       {content}
     </Pressable>
@@ -91,7 +92,6 @@ export default function TripBoard({ trip, onPress, onPressTravellers }: Props) {
 const styles = StyleSheet.create({
   band: {
     backgroundColor: color.signal,
-    paddingHorizontal: layout.screenPaddingH,
     paddingTop: space.xs,
     paddingBottom: space.xl,
   },

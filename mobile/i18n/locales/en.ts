@@ -14,6 +14,10 @@ const en = {
     loading: 'Loading…',
     dateRange: '{{start}} – {{end}}',
   },
+  calendar: {
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+  },
   errors: {
     network: 'Couldn’t reach the server. Check your connection.',
     unknown: 'Something went wrong',
@@ -162,6 +166,9 @@ const en = {
     codeLabel: 'Trip code',
     codeHint: 'Share it on WhatsApp or anywhere. Anyone with it can join.',
     shareCode: 'Share code',
+    copied: 'Message copied. Paste it anywhere.',
+    shareError: 'Couldn’t share',
+    shareErrorHint: 'Copy the code shown on screen.',
     shareMessage: 'Join "{{trip}}" on PeerT! Open the app, tap "Join with code" and enter {{code}}. Or open {{link}}',
     resetCode: 'Generate a new code',
     resetTitle: 'Generate a new code?',
