@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import { authenticate } from './middlewares/authMiddleware';
+import { cors } from './middlewares/webClient';
 import authRoutes from './routes/authRoutes';
 import bookingRoutes from './routes/bookingRoutes';
 import destinationRoutes from './routes/destinationRoutes';
@@ -13,6 +14,7 @@ import userRoutes from './routes/userRoutes';
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.use(cors);
 app.use(express.json());
 
 app.use('/api/auth', authRoutes);
