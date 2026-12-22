@@ -6,6 +6,7 @@ import bookingRoutes from './routes/bookingRoutes';
 import destinationRoutes from './routes/destinationRoutes';
 import expenseRoutes from './routes/expenseRoutes';
 import itineraryRoutes from './routes/itineraryRoutes';
+import supportRoutes from './routes/supportRoutes';
 import tripRoutes from './routes/tripRoutes';
 import userRoutes from './routes/userRoutes';
 
@@ -24,6 +25,7 @@ app.use('/api/bookings', bookingRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/itinerary', itineraryRoutes);
 app.use('/api/destinations', destinationRoutes);
+app.use('/api/support', supportRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
